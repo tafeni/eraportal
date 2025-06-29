@@ -1,0 +1,15 @@
+{
+  "fullname": "John Doe Smith",
+  "type_of_game": "Sports Betting",
+  "total_amount_won": 150000.00,
+  "date_of_transaction": "2024-06-17",
+  "bvn": "12345678901",
+  "nin": "98765432109",
+  "email": "john.smith@example.com",
+  "contact_address": "123 Main Street, Lagos, Nigeria",
+  "telephone": "+2348012345678",
+  "marital_status": "single",
+  "gender": "male",
+  "transaction_reference": "BET-20240617-001",
+  "bet_amount": 5000.00
+}

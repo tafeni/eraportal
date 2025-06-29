@@ -1,0 +1,628 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "GTP Tax Portal API",
+        "description": "API for Consumption Tax Collection from Betting Operations - Operators submit punters' winning records for tax assessment and collection",
+        "contact": {
+            "name": "GTP Tax Portal Support",
+            "email": "support@gtptaxportal.gov.ng"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api/v1",
+            "description": "API v1"
+        }
+    ],
+    "paths": {
+        "/api/v1/winning-records": {
+            "post": {
+                "tags": [
+                    "Winning Records"
+                ],
+                "summary": "Submit winning record with automatic taxpayer creation",
+                "description": "Accepts winning records from betting operators and automatically creates or updates taxpayer records based on BVN/NIN. Calculates tax and records transactions.",
+                "operationId": "submitWinningRecord",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "fullname",
+                                    "type_of_game",
+                                    "total_amount_won",
+                                    "date_of_transaction",
+                                    "bvn",
+                                    "nin",
+                                    "email",
+                                    "contact_address",
+                                    "telephone",
+                                    "marital_status",
+                                    "gender",
+                                    "transaction_reference"
+                                ],
+                                "properties": {
+                                    "fullname": {
+                                        "description": "Full name of the punter",
+                                        "type": "string",
+                                        "maxLength": 255,
+                                        "example": "John Doe Smith"
+                                    },
+                                    "type_of_game": {
+                                        "description": "Type of game played",
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "example": "Sports Betting"
+                                    },
+                                    "total_amount_won": {
+                                        "description": "Total amount won by punter",
+                                        "type": "number",
+                                        "format": "float",
+                                        "minimum": 0,
+                                        "example": 50000
+                                    },
+                                    "date_of_transaction": {
+                                        "description": "Date of transaction (YYYY-MM-DD)",
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2024-01-15"
+                                    },
+                                    "bvn": {
+                                        "description": "Bank Verification Number",
+                                        "type": "string",
+                                        "maxLength": 11,
+                                        "minLength": 11,
+                                        "example": "12345678901"
+                                    },
+                                    "nin": {
+                                        "description": "National Identification Number",
+                                        "type": "string",
+                                        "maxLength": 11,
+                                        "minLength": 11,
+                                        "example": "98765432109"
+                                    },
+                                    "email": {
+                                        "description": "Email address",
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255,
+                                        "example": "john.doe@email.com"
+                                    },
+                                    "contact_address": {
+                                        "description": "Contact address",
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "example": "123 Main Street, Lagos, Nigeria"
+                                    },
+                                    "telephone": {
+                                        "description": "Phone number",
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "example": "+2348123456789"
+                                    },
+                                    "marital_status": {
+                                        "description": "Marital status",
+                                        "type": "string",
+                                        "enum": [
+                                            "single",
+                                            "married",
+                                            "divorced",
+                                            "widowed"
+                                        ],
+                                        "example": "single"
+                                    },
+                                    "gender": {
+                                        "description": "Gender",
+                                        "type": "string",
+                                        "enum": [
+                                            "male",
+                                            "female"
+                                        ],
+                                        "example": "male"
+                                    },
+                                    "transaction_reference": {
+                                        "description": "Unique transaction reference",
+                                        "type": "string",
+                                        "example": "BET123456789"
+                                    },
+                                    "bet_amount": {
+                                        "description": "Amount bet (optional)",
+                                        "type": "number",
+                                        "format": "float",
+                                        "minimum": 0,
+                                        "example": 1000,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Winning record processed successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Winning record processed successfully"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "transaction_id": {
+                                                    "type": "integer",
+                                                    "example": 123
+                                                },
+                                                "tax_amount": {
+                                                    "type": "number",
+                                                    "format": "float",
+                                                    "example": 2500
+                                                },
+                                                "taxpayer_created": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                },
+                                                "taxpayer_id": {
+                                                    "type": "string",
+                                                    "example": "TAX123456"
+                                                },
+                                                "taxpayer_status": {
+                                                    "type": "string",
+                                                    "example": "created"
+                                                },
+                                                "note": {
+                                                    "type": "string",
+                                                    "example": "Transaction now includes complete punter details for easy reference"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - Invalid API key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Invalid or missing API key"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Validation failed"
+                                        },
+                                        "errors": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/transactions": {
+            "post": {
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Submit punter winning record for existing taxpayer",
+                "description": "Submit a punter's winning record when the punter is already registered as a taxpayer in the system. Use /winning-records endpoint for new punters.",
+                "operationId": "submitTransaction",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "tax_id",
+                                    "transaction_reference",
+                                    "bet_amount",
+                                    "winning_amount",
+                                    "transaction_date"
+                                ],
+                                "properties": {
+                                    "tax_id": {
+                                        "description": "Existing taxpayer tax ID for the punter",
+                                        "type": "string",
+                                        "example": "TAX123456"
+                                    },
+                                    "transaction_reference": {
+                                        "description": "Unique reference for this winning bet",
+                                        "type": "string",
+                                        "example": "TXN789012"
+                                    },
+                                    "bet_amount": {
+                                        "description": "Amount originally bet by punter",
+                                        "type": "number",
+                                        "format": "float",
+                                        "minimum": 0,
+                                        "example": 1000
+                                    },
+                                    "winning_amount": {
+                                        "description": "Amount won by punter (subject to 5% tax)",
+                                        "type": "number",
+                                        "format": "float",
+                                        "minimum": 0,
+                                        "example": 5000
+                                    },
+                                    "transaction_date": {
+                                        "description": "Date when punter won the bet",
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2024-01-15"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Punter winning record processed successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Transaction recorded successfully"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "transaction_id": {
+                                                    "description": "ID of recorded winning transaction",
+                                                    "type": "integer",
+                                                    "example": 123
+                                                },
+                                                "tax_amount": {
+                                                    "description": "5% consumption tax on winning amount",
+                                                    "type": "number",
+                                                    "format": "float",
+                                                    "example": 250
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - Invalid API key"
+                    },
+                    "404": {
+                        "description": "Taxpayer not found - Use /winning-records endpoint for new punters"
+                    },
+                    "422": {
+                        "description": "Validation Error"
+                    }
+                },
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/taxpayers/verify/{tax_id}": {
+            "get": {
+                "tags": [
+                    "Taxpayers"
+                ],
+                "summary": "Verify taxpayer by tax ID",
+                "description": "Verify if a taxpayer exists and retrieve their information",
+                "operationId": "verifyTaxpayer",
+                "parameters": [
+                    {
+                        "name": "tax_id",
+                        "in": "path",
+                        "description": "Taxpayer tax ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "TAX123456"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Taxpayer found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Taxpayer found"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "tax_id": {
+                                                    "type": "string",
+                                                    "example": "TAX123456"
+                                                },
+                                                "first_name": {
+                                                    "type": "string",
+                                                    "example": "John"
+                                                },
+                                                "last_name": {
+                                                    "type": "string",
+                                                    "example": "Doe"
+                                                },
+                                                "email": {
+                                                    "type": "string",
+                                                    "example": "john.doe@email.com"
+                                                },
+                                                "telephone": {
+                                                    "type": "string",
+                                                    "example": "+2348123456789"
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "active"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Taxpayer not found"
+                    }
+                },
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/tax-bills/{tax_id}": {
+            "get": {
+                "tags": [
+                    "Tax Bills"
+                ],
+                "summary": "Get tax bills for taxpayer",
+                "description": "Retrieve tax bills and related transactions for a specific taxpayer",
+                "operationId": "getTaxBills",
+                "parameters": [
+                    {
+                        "name": "tax_id",
+                        "in": "path",
+                        "description": "Taxpayer tax ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "TAX123456"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tax bills retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Tax bills retrieved successfully"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "tax_bill": {
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer",
+                                                            "example": 1
+                                                        },
+                                                        "bill_number": {
+                                                            "type": "string",
+                                                            "example": "TB123456"
+                                                        },
+                                                        "period_start": {
+                                                            "type": "string",
+                                                            "format": "date",
+                                                            "example": "2024-01-01"
+                                                        },
+                                                        "period_end": {
+                                                            "type": "string",
+                                                            "format": "date",
+                                                            "example": "2024-12-31"
+                                                        },
+                                                        "total_amount": {
+                                                            "type": "number",
+                                                            "format": "float",
+                                                            "example": 5000
+                                                        },
+                                                        "status": {
+                                                            "type": "string",
+                                                            "example": "unpaid"
+                                                        },
+                                                        "due_date": {
+                                                            "type": "string",
+                                                            "format": "date",
+                                                            "example": "2024-12-31"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "transactions": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer",
+                                                                "example": 1
+                                                            },
+                                                            "transaction_reference": {
+                                                                "type": "string",
+                                                                "example": "TXN123456"
+                                                            },
+                                                            "operator_name": {
+                                                                "type": "string",
+                                                                "example": "BetKing"
+                                                            },
+                                                            "punter_full_name": {
+                                                                "type": "string",
+                                                                "example": "John Doe"
+                                                            },
+                                                            "punter_email": {
+                                                                "type": "string",
+                                                                "example": "john.doe@email.com"
+                                                            },
+                                                            "punter_telephone": {
+                                                                "type": "string",
+                                                                "example": "08012345678"
+                                                            },
+                                                            "punter_gender": {
+                                                                "type": "string",
+                                                                "example": "male"
+                                                            },
+                                                            "bet_amount": {
+                                                                "type": "number",
+                                                                "format": "float",
+                                                                "example": 1000
+                                                            },
+                                                            "winning_amount": {
+                                                                "type": "number",
+                                                                "format": "float",
+                                                                "example": 5000
+                                                            },
+                                                            "tax_amount": {
+                                                                "type": "number",
+                                                                "format": "float",
+                                                                "example": 250
+                                                            },
+                                                            "transaction_date": {
+                                                                "type": "string",
+                                                                "format": "date",
+                                                                "example": "2024-01-15"
+                                                            },
+                                                            "status": {
+                                                                "type": "string",
+                                                                "example": "processed"
+                                                            },
+                                                            "punter_details": {
+                                                                "type": "object",
+                                                                "example": {
+                                                                    "name": "John Doe",
+                                                                    "email": "john.doe@email.com"
+                                                                }
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Taxpayer or tax bills not found"
+                    }
+                },
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "ApiKeyAuth": {
+                "type": "apiKey",
+                "description": "API Key provided to betting operators",
+                "name": "X-API-KEY",
+                "in": "header"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Winning Records",
+            "description": "Submit complete punter winning records with automatic taxpayer management (recommended for new punters)"
+        },
+        {
+            "name": "Transactions",
+            "description": "Submit punter winning records for existing taxpayers only"
+        },
+        {
+            "name": "Taxpayers",
+            "description": "Verify punter taxpayer status and information"
+        },
+        {
+            "name": "Tax Bills",
+            "description": "Retrieve punter tax bills and related winning records"
+        }
+    ]
+}

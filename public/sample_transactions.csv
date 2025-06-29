@@ -1,0 +1,4 @@
+operator_license,tax_id,transaction_reference,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address,bet_amount,winning_amount,transaction_date
+LIC001,TAX001,TXN001,John Doe,12345678901,12345678901,john.doe@email.com,08012345678,male,"123 Main Street Lagos",1000,5000,2024-01-15
+LIC002,TAX002,TXN002,Jane Smith,09876543210,09876543210,jane.smith@email.com,08098765432,female,"456 Victoria Island Abuja",500,2500,2024-01-16
+LIC001,TAX003,TXN003,Michael Johnson,11223344556,11223344556,michael.johnson@email.com,08087654321,male,"789 Independence Avenue Port Harcourt",2000,10000,2024-01-17

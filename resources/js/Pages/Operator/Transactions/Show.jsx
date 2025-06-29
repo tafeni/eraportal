@@ -1,0 +1,415 @@
+import React, { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Button } from '@/Components/ui/button';
+import { Badge } from '@/Components/ui/badge';
+import { 
+    ArrowLeft,
+    User,
+    CreditCard,
+    Calendar,
+    FileText,
+    Phone,
+    Mail,
+    MapPin,
+    Shield,
+    Briefcase,
+    Hash,
+    CheckCircle,
+    XCircle,
+    Clock,
+    AlertTriangle
+} from 'lucide-react';
+
+export default function TransactionShow({ 
+    auth, 
+    transaction, 
+    operator, 
+    validationResult 
+}) {
+    const [isValidating, setIsValidating] = useState(false);
+
+    const validateTaxpayer = async () => {
+        setIsValidating(true);
+        try {
+            const response = await fetch(route('operator.transactions.validate-taxpayer', transaction.id), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                },
+            });
+
+            const result = await response.json();
+            
+            if (result.success) {
+                router.reload();
+            } else {
+                alert(`Validation failed: ${result.message}`);
+            }
+        } catch (error) {
+            alert('Failed to validate taxpayer. Please try again.');
+        } finally {
+            setIsValidating(false);
+        }
+    };
+
+    const formatCurrency = (amount) => {
+        return new Intl.NumberFormat('en-NG', {
+            style: 'currency',
+            currency: 'NGN'
+        }).format(amount || 0);
+    };
+
+    const getStatusBadgeColor = (status) => {
+        switch (status) {
+            case 'processed': return 'bg-green-100 text-green-800';
+            case 'pending': return 'bg-yellow-100 text-yellow-800';
+            case 'billed': return 'bg-blue-100 text-blue-800';
+            case 'cancelled': return 'bg-red-100 text-red-800';
+            default: return 'bg-gray-100 text-gray-800';
+        }
+    };
+
+    const getValidationIcon = (isValid) => {
+        if (isValid === null || isValid === undefined) {
+            return <Clock className="h-5 w-5 text-gray-500" />;
+        }
+        return isValid ? 
+            <CheckCircle className="h-5 w-5 text-green-500" /> : 
+            <XCircle className="h-5 w-5 text-red-500" />;
+    };
+
+    const getValidationStatus = (isValid) => {
+        if (isValid === null || isValid === undefined) {
+            return { text: 'Not Validated', color: 'bg-gray-100 text-gray-800' };
+        }
+        return isValid ? 
+            { text: 'Valid', color: 'bg-green-100 text-green-800' } : 
+            { text: 'Invalid', color: 'bg-red-100 text-red-800' };
+    };
+
+    return (
+        <AuthenticatedLayout
+            user={auth.user}
+            header={
+                <div className="flex items-center space-x-4">
+                    <Link 
+                        href={route('operator.transactions.index')} 
+                        className="text-gray-600 hover:text-gray-800"
+                    >
+                        <ArrowLeft className="h-5 w-5" />
+                    </Link>
+                    <div>
+                        <h2 className="font-semibold text-xl text-gray-800 leading-tight">
+                            Transaction Details
+                        </h2>
+                        <p className="text-sm text-gray-600 mt-1">
+                            {transaction.transaction_reference}
+                        </p>
+                    </div>
+                </div>
+            }
+        >
+            <Head title={`Transaction ${transaction.transaction_reference}`} />
+
+            <div className="py-12">
+                <div className="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
+                    
+                    {/* Transaction Summary */}
+                    <Card>
+                        <CardHeader>
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <CardTitle className="flex items-center space-x-2">
+                                        <FileText className="h-5 w-5" />
+                                        <span>Transaction Summary</span>
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Winning transaction details and tax information
+                                    </CardDescription>
+                                </div>
+                                <Badge className={getStatusBadgeColor(transaction.status)}>
+                                    {transaction.status}
+                                </Badge>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Transaction Reference</label>
+                                        <p className="text-lg font-semibold text-gray-900">{transaction.transaction_reference}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Transaction Date</label>
+                                        <p className="text-sm text-gray-900">{new Date(transaction.transaction_date).toLocaleDateString()}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Game Type</label>
+                                        <p className="text-sm text-gray-900">{transaction.game_type || 'Not specified'}</p>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Bet Amount</label>
+                                        <p className="text-lg font-semibold text-blue-600">{formatCurrency(transaction.bet_amount)}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Winning Amount</label>
+                                        <p className="text-lg font-semibold text-green-600">{formatCurrency(transaction.winning_amount)}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Tax Amount (5%)</label>
+                                        <p className="text-lg font-semibold text-purple-600">{formatCurrency(transaction.tax_amount)}</p>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Status</label>
+                                        <div className="flex items-center space-x-2">
+                                            <Badge className={getStatusBadgeColor(transaction.status)}>
+                                                {transaction.status}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Created</label>
+                                        <p className="text-sm text-gray-900">{new Date(transaction.created_at).toLocaleDateString()}</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Updated</label>
+                                        <p className="text-sm text-gray-900">{new Date(transaction.updated_at).toLocaleDateString()}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Punter/Taxpayer Information */}
+                    <Card>
+                        <CardHeader>
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <CardTitle className="flex items-center space-x-2">
+                                        <User className="h-5 w-5" />
+                                        <span>Punter Information</span>
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Details of the punter who won this bet
+                                    </CardDescription>
+                                </div>
+                                {validationResult && (
+                                    <div className="flex items-center space-x-2">
+                                        {getValidationIcon(validationResult.is_valid)}
+                                        <Badge className={getValidationStatus(validationResult.is_valid).color}>
+                                            {getValidationStatus(validationResult.is_valid).text}
+                                        </Badge>
+                                    </div>
+                                )}
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500">Full Name</label>
+                                        <p className="text-lg font-semibold text-gray-900">
+                                            {transaction.punter_full_name || `${transaction.taxpayer?.first_name} ${transaction.taxpayer?.last_name}`}
+                                        </p>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">Tax ID</label>
+                                            <p className="text-sm text-gray-900 font-mono">
+                                                {transaction.taxpayer?.tax_id || 'Not available'}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">Gender</label>
+                                            <p className="text-sm text-gray-900 capitalize">
+                                                {transaction.punter_gender || transaction.taxpayer?.gender || 'Not specified'}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">BVN</label>
+                                            <p className="text-sm text-gray-900 font-mono">
+                                                {transaction.punter_bvn || transaction.taxpayer?.bvn || 'Not available'}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">NIN</label>
+                                            <p className="text-sm text-gray-900 font-mono">
+                                                {transaction.punter_nin || transaction.taxpayer?.nin || 'Not available'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500 flex items-center space-x-1">
+                                            <Mail className="h-4 w-4" />
+                                            <span>Email</span>
+                                        </label>
+                                        <p className="text-sm text-gray-900">
+                                            {transaction.punter_email || transaction.taxpayer?.email || 'Not available'}
+                                        </p>
+                                    </div>
+                                    
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500 flex items-center space-x-1">
+                                            <Phone className="h-4 w-4" />
+                                            <span>Phone</span>
+                                        </label>
+                                        <p className="text-sm text-gray-900">
+                                            {transaction.punter_telephone || transaction.taxpayer?.telephone || 'Not available'}
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-500 flex items-center space-x-1">
+                                            <MapPin className="h-4 w-4" />
+                                            <span>Address</span>
+                                        </label>
+                                        <p className="text-sm text-gray-900">
+                                            {transaction.punter_contact_address || transaction.taxpayer?.contact_address || 'Not available'}
+                                        </p>
+                                    </div>
+
+                                    {transaction.taxpayer?.occupation && (
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500 flex items-center space-x-1">
+                                                <Briefcase className="h-4 w-4" />
+                                                <span>Occupation</span>
+                                            </label>
+                                            <p className="text-sm text-gray-900">{transaction.taxpayer.occupation}</p>
+                                        </div>
+                                    )}
+
+                                    {transaction.taxpayer?.is_public_servant && (
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500 flex items-center space-x-1">
+                                                <Shield className="h-4 w-4" />
+                                                <span>Public Servant</span>
+                                            </label>
+                                            <Badge className="bg-green-100 text-green-800">
+                                                Yes
+                                            </Badge>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Validation Section */}
+                    {validationResult && (
+                        <Card className={validationResult.is_valid ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}>
+                            <CardHeader>
+                                <CardTitle className="flex items-center space-x-2">
+                                    {getValidationIcon(validationResult.is_valid)}
+                                    <span>Taxpayer Validation Result</span>
+                                </CardTitle>
+                                <CardDescription>
+                                    External e-tax API validation status
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-sm font-medium text-gray-700">Validation Status:</span>
+                                        <Badge className={getValidationStatus(validationResult.is_valid).color}>
+                                            {getValidationStatus(validationResult.is_valid).text}
+                                        </Badge>
+                                    </div>
+                                    
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-700">Message:</label>
+                                        <p className="text-sm text-gray-900 mt-1">{validationResult.message}</p>
+                                    </div>
+                                    
+                                    {validationResult.validated_at && (
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">Validated At:</label>
+                                            <p className="text-sm text-gray-900 mt-1">
+                                                {new Date(validationResult.validated_at).toLocaleString()}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {/* Actions */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Actions</CardTitle>
+                            <CardDescription>
+                                Available actions for this transaction
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex flex-wrap gap-3">
+                                {!validationResult && (
+                                    <Button 
+                                        onClick={validateTaxpayer}
+                                        disabled={isValidating}
+                                        className="bg-blue-600 hover:bg-blue-700"
+                                    >
+                                        {isValidating ? 'Validating...' : 'Validate Taxpayer'}
+                                    </Button>
+                                )}
+                                
+                                {transaction.status === 'processed' && (
+                                    <Button 
+                                        onClick={() => router.get(route('operator.tax-bills.create'), { 
+                                            taxpayer_id: transaction.taxpayer_id 
+                                        })}
+                                        className="bg-green-600 hover:bg-green-700"
+                                    >
+                                        Create Tax Bill
+                                    </Button>
+                                )}
+
+                                <Button variant="outline">
+                                    Download Receipt
+                                </Button>
+
+                                <Link
+                                    href={route('operator.transactions.index')}
+                                    className="inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                                >
+                                    Back to Transactions
+                                </Link>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Warning for Missing Information */}
+                    {(!transaction.punter_full_name && !transaction.taxpayer) && (
+                        <Card className="border-yellow-200 bg-yellow-50">
+                            <CardContent className="pt-6">
+                                <div className="flex items-start space-x-3">
+                                    <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5" />
+                                    <div className="text-sm text-yellow-800">
+                                        <p className="font-medium mb-1">Incomplete Information</p>
+                                        <p>Some punter information is missing. This may affect tax processing and compliance reporting.</p>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}

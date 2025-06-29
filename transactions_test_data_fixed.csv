@@ -1,0 +1,4 @@
+operator_license,tax_id,transaction_reference,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address,bet_amount,winning_amount,transaction_date
+LIC001,TAX001,TXN0011,Okorie John,12345666901,12345888901,john.okorie@email.com,08012345678,male,123 Marina Street Lagos,1000,5000,2025-06-22
+LIC002,TAX002,TXN0012,Adeola Adebari,01116543210,09996543210,a.bari@email.com,08098765432,male,456 Victoria Street Surulere,500,2500,2025-06-23
+LIC003,TAX003,TXN0013,Oyesile Bose,11223777556,11223444456,o.bosede0@email.com,08087654321,female,203 Independence Avenue Port Harcourt,2000,10000,2025-06-24

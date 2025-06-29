@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom styles for gradient green and black theme */
+.bg-gradient-primary {
+    @apply bg-gradient-to-r from-primary-700 to-primary-500;
+}
+
+.bg-gradient-dark {
+    @apply bg-gradient-to-r from-dark-900 to-dark-700;
+}
+
+.text-gradient-primary {
+    @apply bg-gradient-to-r from-primary-500 to-primary-300 bg-clip-text text-transparent;
+}
+
+.btn-primary {
+    @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-600 transition-colors;
+}
+
+.btn-dark {
+    @apply bg-dark text-white px-4 py-2 rounded-md hover:bg-dark-700 transition-colors;
+}
+
+.btn-outline {
+    @apply border border-primary text-primary px-4 py-2 rounded-md hover:bg-primary hover:text-white transition-colors;
+}
