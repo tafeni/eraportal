@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { TrendingUp, TrendingDown, Users, FileText, CreditCard, AlertCircle, Eye, Download } from 'lucide-react';
+import axios from 'axios';
 
 export default function Dashboard({
     auth,
@@ -91,7 +92,7 @@ export default function Dashboard({
                             <CardContent>
                                 <div className="text-2xl font-bold">{formatCurrency(stats.totalTaxAmount)}</div>
                                 <p className="text-xs opacity-80 mt-1">
-                                    5% consumption tax
+                                    5% withholding tax (WHT)
                                 </p>
                             </CardContent>
                         </Card>
@@ -169,12 +170,18 @@ export default function Dashboard({
                                     </div>
                                 </Link>
 
-                                <div className="flex items-center justify-center p-4 bg-gradient-to-br from-orange-100 to-orange-200 rounded-lg hover:shadow-md transition-shadow cursor-pointer">
-                                    <div className="text-center">
-                                        <Download className="h-8 w-8 text-orange-600 mx-auto mb-2" />
-                                        <p className="text-sm font-medium text-orange-800">Export Report</p>
-                                    </div>
-                                </div>
+                                <form method="GET" action={route('operator.dashboard.export')} className="m-0 p-0">
+                                    <input type="hidden" name="period" value={selectedPeriod} />
+                                    <button 
+                                        type="submit"
+                                        className="flex items-center justify-center p-4 bg-gradient-to-br from-orange-100 to-orange-200 rounded-lg hover:shadow-md transition-shadow cursor-pointer w-full border-0"
+                                    >
+                                        <div className="text-center">
+                                            <Download className="h-8 w-8 text-orange-600 mx-auto mb-2" />
+                                            <p className="text-sm font-medium text-orange-800">Export Report</p>
+                                        </div>
+                                    </button>
+                                </form>
                             </div>
                         </CardContent>
                     </Card>

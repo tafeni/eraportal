@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "GTP Tax Portal API",
-        "description": "API for Consumption Tax Collection from Betting Operations - Operators submit punters' winning records for tax assessment and collection",
+        "description": "API for Withholding Tax (WHT) Collection from Betting Operations - Operators submit punters' winning records for tax assessment and collection",
         "contact": {
             "name": "GTP Tax Portal Support",
             "email": "support@gtptaxportal.gov.ng"
@@ -323,7 +323,7 @@
                                                     "example": 123
                                                 },
                                                 "tax_amount": {
-                                                    "description": "5% consumption tax on winning amount",
+                                                    "description": "5% withholding tax (WHT) on winning amount",
                                                     "type": "number",
                                                     "format": "float",
                                                     "example": 250

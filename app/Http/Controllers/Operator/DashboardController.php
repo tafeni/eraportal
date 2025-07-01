@@ -33,23 +33,29 @@ class DashboardController extends Controller
             abort(500, 'Operator record not found.');
         }
 
-        // Get date range filter
-        $period = $request->get('period', 'daily');
+        // Get date range filter for trends only
+        $period = $request->get('period', 'weekly');
         $startDate = $this->getStartDate($period);
         $endDate = Carbon::now();
 
-        // Base query for operator transactions
-        $transactionsQuery = Transaction::where('operator_id', $operator->id)
+        // Base query for operator transactions (all-time for main stats)
+        $allTimeTransactionsQuery = Transaction::where('operator_id', $operator->id);
+        
+        // Period-filtered query for trends
+        $periodTransactionsQuery = Transaction::where('operator_id', $operator->id)
             ->whereBetween('transaction_date', [$startDate, $endDate]);
 
-        // Dashboard statistics
+        // Dashboard statistics (all-time data for main cards)
         $stats = [
-            'totalWinnings' => $transactionsQuery->sum('winning_amount'),
-            'totalTaxAmount' => $transactionsQuery->sum('tax_amount'),
-            'totalTransactions' => $transactionsQuery->count(),
-            'uniquePunters' => $transactionsQuery->distinct('taxpayer_id')->count(),
-            'averageWinning' => $transactionsQuery->avg('winning_amount'),
+            'totalWinnings' => $allTimeTransactionsQuery->sum('winning_amount'),
+            'totalTaxAmount' => $allTimeTransactionsQuery->sum('tax_amount'),
+            'totalTransactions' => $allTimeTransactionsQuery->count(),
+            'uniquePunters' => $allTimeTransactionsQuery->distinct('taxpayer_id')->count(),
+            'averageWinning' => $allTimeTransactionsQuery->avg('winning_amount'),
             'complianceRate' => $this->calculateComplianceRate($operator->id),
+            // Period-specific stats for comparison
+            'periodWinnings' => $periodTransactionsQuery->sum('winning_amount'),
+            'periodTransactions' => $periodTransactionsQuery->count(),
         ];
 
         // Recent transactions (last 10)
@@ -59,7 +65,7 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        // Top winners for the operator
+        // Top winners for the operator (period-filtered)
         $topWinners = Transaction::select('taxpayer_id', 'punter_full_name', 'punter_email')
             ->selectRaw('SUM(winning_amount) as total_winnings, COUNT(*) as win_count')
             ->where('operator_id', $operator->id)
@@ -79,13 +85,17 @@ class DashboardController extends Controller
 
         // Debug: Log what we're passing to the view
         \Log::info('Operator Dashboard Data', [
-            'operator' => $operator->toArray(),
+            'operator_id' => $operator->id,
+            'operator_name' => $operator->name,
             'stats' => $stats,
+            'period' => $period,
+            'date_range' => [$startDate->toDateString(), $endDate->toDateString()],
+            'all_time_transactions_count' => $allTimeTransactionsQuery->count(),
+            'period_transactions_count' => $periodTransactionsQuery->count(),
             'recentTransactions_count' => $recentTransactions->count(),
             'topWinners_count' => $topWinners->count(),
             'trendsData_count' => count($trendsData),
             'pendingBills' => $pendingBills,
-            'period' => $period,
         ]);
 
         return Inertia::render('Operator/Dashboard', [
@@ -161,5 +171,114 @@ class DashboardController extends Controller
         }
 
         return $trends;
+    }
+
+    /**
+     * Export dashboard data as a CSV report.
+     */
+    public function exportReport(Request $request)
+    {
+        $user = Auth::user();
+        
+        // Ensure user is an operator
+        if (!$user->isOperator()) {
+            \Log::warning('Non-operator user attempted to export report', ['user_id' => $user->id]);
+            abort(403, 'Access denied. Only operators can export reports.');
+        }
+
+        $operator = $user->operator;
+        
+        if (!$operator) {
+            \Log::error('Operator user has no operator record', ['user_id' => $user->id]);
+            abort(500, 'Operator record not found.');
+        }
+
+        // Get date range filter
+        $period = $request->get('period', 'weekly');
+        $startDate = $this->getStartDate($period);
+        $endDate = Carbon::now();
+
+        // Get transactions for the period
+        $transactions = Transaction::with(['taxpayer'])
+            ->where('operator_id', $operator->id)
+            ->whereBetween('transaction_date', [$startDate, $endDate])
+            ->orderBy('transaction_date', 'desc')
+            ->get();
+
+        // Generate filename
+        $filename = "withholding_tax_report_{$operator->id}_{$period}_" . date('Y-m-d') . ".csv";
+        
+        // Create a temporary file
+        $tempFilePath = storage_path('app/temp/' . uniqid('report_') . '.csv');
+        
+        // Ensure the directory exists
+        if (!file_exists(dirname($tempFilePath))) {
+            mkdir(dirname($tempFilePath), 0755, true);
+        }
+        
+        // Open file for writing
+        $file = fopen($tempFilePath, 'w');
+        
+        // Add CSV headers
+        fputcsv($file, [
+            'Date',
+            'Transaction Reference',
+            'Punter Name',
+            'Tax ID',
+            'Winning Amount',
+            'Tax Amount',
+            'Status'
+        ]);
+
+        // Add transaction data
+        foreach ($transactions as $transaction) {
+            fputcsv($file, [
+                Carbon::parse($transaction->transaction_date)->format('Y-m-d'),
+                $transaction->transaction_reference,
+                $transaction->punter_full_name,
+                $transaction->taxpayer ? $transaction->taxpayer->tax_id : 'N/A',
+                number_format($transaction->winning_amount, 2, '.', ''),
+                number_format($transaction->tax_amount, 2, '.', ''),
+                $transaction->status
+            ]);
+        }
+
+        // Add summary rows
+        fputcsv($file, []);
+        fputcsv($file, [
+            'Report Period:',
+            ucfirst($period) . ' (' . $startDate->format('Y-m-d') . ' to ' . $endDate->format('Y-m-d') . ')'
+        ]);
+        fputcsv($file, [
+            'Total Transactions:',
+            $transactions->count()
+        ]);
+        fputcsv($file, [
+            'Total Winnings:',
+            number_format($transactions->sum('winning_amount'), 2, '.', ',')
+        ]);
+        fputcsv($file, [
+            'Total Tax:',
+            number_format($transactions->sum('tax_amount'), 2, '.', ',')
+        ]);
+        fputcsv($file, [
+            'Generated On:',
+            now()->format('Y-m-d H:i:s')
+        ]);
+
+        // Close the file
+        fclose($file);
+
+        \Log::info('Operator exported report', [
+            'operator_id' => $operator->id,
+            'period' => $period,
+            'transactions_count' => $transactions->count(),
+            'file_path' => $tempFilePath
+        ]);
+
+        // Return file download response and delete after sending
+        return response()->download($tempFilePath, $filename, [
+            'Content-Type' => 'text/csv',
+        ])->deleteFileAfterSend(true);
     }
 }

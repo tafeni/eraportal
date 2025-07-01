@@ -102,7 +102,7 @@ class SwaggerAnnotations
      *                 property="data",
      *                 type="object",
      *                 @OA\Property(property="transaction_id", type="integer", description="ID of recorded winning transaction", example=123),
-     *                 @OA\Property(property="tax_amount", type="number", format="float", description="5% consumption tax on winning amount", example=250.00)
+     *                 @OA\Property(property="tax_amount", type="number", format="float", description="5% withholding tax (WHT) on winning amount", example=250.00)
      *             )
      *         )
      *     ),

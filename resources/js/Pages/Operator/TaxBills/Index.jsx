@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React, { useState, useEffect } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
@@ -21,22 +21,47 @@ import {
 } from 'lucide-react';
 
 export default function TaxBillsIndex({ 
-    auth, 
     taxBills, 
     filters, 
     operator, 
-    stats 
+    stats,
+    error 
 }) {
-    const [searchTerm, setSearchTerm] = useState(filters.search || '');
-    const [statusFilter, setStatusFilter] = useState(filters.status || '');
-    const [dateFrom, setDateFrom] = useState(filters.date_from || '');
-    const [dateTo, setDateTo] = useState(filters.date_to || '');
+    // Get auth data from usePage
+    const { auth } = usePage().props;
+    
+    console.log('TaxBills Index Props:', { auth, taxBills, filters, operator, stats, error });
+
+    // Use default values for all props to prevent undefined errors
+    const safeTaxBills = taxBills || { data: [], links: [], from: 0, to: 0, total: 0 };
+    const safeFilters = filters || {};
+    const safeOperator = operator || {};
+    const safeStats = stats || {
+        total_amount: 0,
+        pending_amount: 0,
+        paid_amount: 0,
+        total_bills: 0,
+        pending_bills: 0,
+        paid_bills: 0
+    };
+
+    const [searchTerm, setSearchTerm] = useState(safeFilters.search || '');
+    const [statusFilter, setStatusFilter] = useState(safeFilters.status || '');
+    const [dateFrom, setDateFrom] = useState(safeFilters.date_from || '');
+    const [dateTo, setDateTo] = useState(safeFilters.date_to || '');
     const [showWithholdingModal, setShowWithholdingModal] = useState(false);
     const [withholding, setWithholding] = useState({
         date_from: '',
         date_to: '',
         include_billed: false
     });
+
+    useEffect(() => {
+        console.log('TaxBills component mounted');
+        return () => {
+            console.log('TaxBills component unmounted');
+        };
+    }, []);
 
     const handleSearch = () => {
         router.get(route('operator.tax-bills.index'), {
@@ -57,7 +82,7 @@ export default function TaxBillsIndex({
 
     const handleWithholdingTax = async () => {
         try {
-            const response = await fetch(route('operator.tax-bills.file-withholding-tax'), {
+            const response = await fetch(route('operator.tax-bills.file-withholding'), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -77,6 +102,36 @@ export default function TaxBillsIndex({
             }
         } catch (error) {
             alert('Failed to file withholding tax. Please try again.');
+        }
+    };
+
+    const handleDownload = (billId) => {
+        try {
+            console.log('Starting PDF download for tax bill ID:', billId);
+            
+            // Create a form element
+            const form = document.createElement('form');
+            form.method = 'GET';
+            form.action = `/operator/tax-bills/${billId}/download`;
+            
+            // Add CSRF token
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = '_token';
+            csrfInput.value = csrfToken;
+            form.appendChild(csrfInput);
+            
+            // Submit the form for direct download (no new tab)
+            document.body.appendChild(form);
+            form.submit();
+            document.body.removeChild(form);
+            
+            console.log('PDF download form submitted');
+            
+        } catch (error) {
+            console.error('Download error:', error);
+            alert('Failed to download bill. Please try again.');
         }
     };
 
@@ -103,142 +158,77 @@ export default function TaxBillsIndex({
     };
 
     return (
-        <AuthenticatedLayout
-            header={
-                <div className="flex justify-between items-center">
-                    <div>
-                        <h2 className="font-semibold text-xl text-gray-800 leading-tight">
-                            My Tax Bills
-                        </h2>
-                        <p className="text-sm text-gray-600 mt-1">
-                            Manage tax bills and withholding tax for {operator.name}
-                        </p>
-                    </div>
-                    <div className="flex space-x-2">
-                        <Dialog open={showWithholdingModal} onOpenChange={setShowWithholdingModal}>
-                            <DialogTrigger asChild>
-                                <Button className="bg-orange-600 hover:bg-orange-700 flex items-center space-x-2">
-                                    <FileText className="h-4 w-4" />
-                                    <span>File Withholding Tax</span>
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>File Withholding Tax</DialogTitle>
-                                    <DialogDescription>
-                                        Create tax bills for winners within a specific timeframe
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Date From</label>
-                                        <Input
-                                            type="date"
-                                            value={withholding.date_from}
-                                            onChange={(e) => setWithholding({...withholding, date_from: e.target.value})}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Date To</label>
-                                        <Input
-                                            type="date"
-                                            value={withholding.date_to}
-                                            onChange={(e) => setWithholding({...withholding, date_to: e.target.value})}
-                                        />
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <input
-                                            type="checkbox"
-                                            id="include_billed"
-                                            checked={withholding.include_billed}
-                                            onChange={(e) => setWithholding({...withholding, include_billed: e.target.checked})}
-                                            className="rounded"
-                                        />
-                                        <label htmlFor="include_billed" className="text-sm text-gray-700">
-                                            Include already billed transactions
-                                        </label>
-                                    </div>
-                                    <div className="flex justify-end space-x-2">
-                                        <Button variant="outline" onClick={() => setShowWithholdingModal(false)}>
-                                            Cancel
-                                        </Button>
-                                        <Button onClick={handleWithholdingTax} className="bg-orange-600 hover:bg-orange-700">
-                                            File Withholding Tax
-                                        </Button>
-                                    </div>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Link 
-                            href={route('operator.tax-bills.create')}
-                            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center space-x-2"
-                        >
-                            <Plus className="h-4 w-4" />
-                            <span>Create Bill</span>
-                        </Link>
-
-                        <Button variant="outline" className="flex items-center space-x-2">
-                            <Download className="h-4 w-4" />
-                            <span>Export</span>
-                        </Button>
-                    </div>
-                </div>
-            }
-        >
-            <Head title="My Tax Bills" />
+        <AuthenticatedLayout>
+            <Head title="Tax Bills" />
 
             <div className="py-12">
                 <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                    
-                    {/* Statistics Cards */}
+                    {/* Header */}
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <h2 className="text-2xl font-semibold text-gray-900">
+                                My Tax Bills
+                            </h2>
+                            <p className="text-sm text-gray-600 mt-1">
+                                Manage tax bills and withholding tax for {safeOperator.name}
+                            </p>
+                        </div>
+                        <div className="flex space-x-2">
+                            <Link
+                                href={route('operator.tax-bills.create')}
+                                className="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 focus:bg-blue-700 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150"
+                            >
+                                <Plus className="h-4 w-4 mr-2" />
+                                Create Tax Bill
+                            </Link>
+                        </div>
+                    </div>
+
+                    {/* Stats Cards */}
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
                                 <CardTitle className="text-sm font-medium">Total Bills</CardTitle>
                                 <FileText className="h-4 w-4 text-blue-600" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-2xl font-bold text-blue-600">{formatNumber(stats.total_bills)}</div>
+                                <div className="text-2xl font-bold text-blue-600">{formatNumber(safeStats.total_bills)}</div>
                                 <p className="text-xs text-gray-500 mt-1">
                                     Tax bills created
                                 </p>
                             </CardContent>
                         </Card>
-
                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
                                 <CardTitle className="text-sm font-medium">Total Amount</CardTitle>
                                 <TrendingUp className="h-4 w-4 text-green-600" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-2xl font-bold text-green-600">{formatCurrency(stats.total_amount)}</div>
+                                <div className="text-2xl font-bold text-green-600">{formatCurrency(safeStats.total_amount)}</div>
                                 <p className="text-xs text-gray-500 mt-1">
                                     All tax bills
                                 </p>
                             </CardContent>
                         </Card>
-
                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
                                 <CardTitle className="text-sm font-medium">Pending Amount</CardTitle>
                                 <AlertCircle className="h-4 w-4 text-yellow-600" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-2xl font-bold text-yellow-600">{formatCurrency(stats.pending_amount)}</div>
+                                <div className="text-2xl font-bold text-yellow-600">{formatCurrency(safeStats.pending_amount)}</div>
                                 <p className="text-xs text-gray-500 mt-1">
                                     Awaiting payment
                                 </p>
                             </CardContent>
                         </Card>
-
                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
                                 <CardTitle className="text-sm font-medium">Paid Amount</CardTitle>
                                 <CreditCard className="h-4 w-4 text-purple-600" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-2xl font-bold text-purple-600">{formatCurrency(stats.paid_amount)}</div>
+                                <div className="text-2xl font-bold text-purple-600">{formatCurrency(safeStats.paid_amount)}</div>
                                 <p className="text-xs text-gray-500 mt-1">
                                     Successfully paid
                                 </p>
@@ -246,65 +236,63 @@ export default function TaxBillsIndex({
                         </Card>
                     </div>
 
-                    {/* Filters */}
+                    {/* Search & Filter */}
                     <Card>
                         <CardHeader>
-                            <CardTitle className="flex items-center space-x-2">
-                                <Filter className="h-5 w-5" />
-                                <span>Filters</span>
-                            </CardTitle>
+                            <CardTitle>Search & Filter</CardTitle>
+                            <CardDescription>Find tax bills by reference, status, or date</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                                <div className="md:col-span-2">
+                                <div className="col-span-2">
                                     <Input
-                                        placeholder="Search by taxpayer name, tax ID..."
+                                        placeholder="Search by reference or taxpayer..."
                                         value={searchTerm}
                                         onChange={(e) => setSearchTerm(e.target.value)}
                                         className="w-full"
                                     />
                                 </div>
-                                
-                                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Status" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="">All Status</SelectItem>
-                                        <SelectItem value="pending">Pending</SelectItem>
-                                        <SelectItem value="paid">Paid</SelectItem>
-                                        <SelectItem value="partially_paid">Partially Paid</SelectItem>
-                                        <SelectItem value="overdue">Overdue</SelectItem>
-                                        <SelectItem value="cancelled">Cancelled</SelectItem>
-                                    </SelectContent>
-                                </Select>
-
-                                <div className="flex space-x-2">
-                                    <Button onClick={handleSearch} className="bg-green-600 hover:bg-green-700">
-                                        Search
-                                    </Button>
-                                    <Button onClick={handleReset} variant="outline">
-                                        Reset
-                                    </Button>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Date From</label>
+                                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All Status</SelectItem>
+                                            <SelectItem value="pending">Pending</SelectItem>
+                                            <SelectItem value="paid">Paid</SelectItem>
+                                            <SelectItem value="overdue">Overdue</SelectItem>
+                                            <SelectItem value="partially_paid">Partially Paid</SelectItem>
+                                            <SelectItem value="cancelled">Cancelled</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div>
                                     <Input
                                         type="date"
+                                        placeholder="From Date"
                                         value={dateFrom}
                                         onChange={(e) => setDateFrom(e.target.value)}
+                                        className="w-full"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Date To</label>
                                     <Input
                                         type="date"
+                                        placeholder="To Date"
                                         value={dateTo}
                                         onChange={(e) => setDateTo(e.target.value)}
+                                        className="w-full"
                                     />
+                                </div>
+                                <div className="col-span-1 md:col-span-5 flex justify-end space-x-2">
+                                    <Button variant="outline" onClick={handleReset}>
+                                        Reset
+                                    </Button>
+                                    <Button onClick={handleSearch}>
+                                        <Search className="h-4 w-4 mr-2" />
+                                        Search
+                                    </Button>
                                 </div>
                             </div>
                         </CardContent>
@@ -315,64 +303,74 @@ export default function TaxBillsIndex({
                         <CardHeader>
                             <CardTitle>Tax Bills</CardTitle>
                             <CardDescription>
-                                Showing {taxBills.data.length} of {taxBills.total} tax bills
+                                Showing {safeTaxBills.data?.length || 0} of {safeTaxBills.total || 0} tax bills
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div className="overflow-x-auto">
-                                <table className="min-w-full table-auto">
-                                    <thead>
-                                        <tr className="bg-gray-50">
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Bill #
+                                <table className="min-w-full divide-y divide-gray-200">
+                                    <thead className="bg-gray-50">
+                                        <tr>
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Reference
                                             </th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Taxpayer
                                             </th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Period
+                                            </th>
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Amount
                                             </th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Due Date
-                                            </th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Status
                                             </th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                Created
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Due Date
                                             </th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Actions
                                             </th>
                                         </tr>
                                     </thead>
                                     <tbody className="bg-white divide-y divide-gray-200">
-                                        {taxBills.data.length > 0 ? taxBills.data.map((bill) => (
+                                        {safeTaxBills.data && safeTaxBills.data.length > 0 ? safeTaxBills.data.map((bill) => (
                                             <tr key={bill.id} className="hover:bg-gray-50">
                                                 <td className="px-4 py-4 whitespace-nowrap">
                                                     <div className="text-sm font-medium text-gray-900">
-                                                        {bill.bill_number}
-                                                    </div>
-                                                </td>
-                                                <td className="px-4 py-4">
-                                                    <div className="text-sm font-medium text-gray-900">
-                                                        {bill.taxpayer.first_name} {bill.taxpayer.last_name}
-                                                    </div>
-                                                    <div className="text-sm text-gray-500">
-                                                        {bill.taxpayer.tax_id}
-                                                    </div>
-                                                    <div className="text-xs text-gray-400">
-                                                        {bill.taxpayer.email}
-                                                    </div>
-                                                </td>
-                                                <td className="px-4 py-4 whitespace-nowrap">
-                                                    <div className="text-sm font-bold text-green-600">
-                                                        {formatCurrency(bill.amount)}
+                                                        {bill.bill_reference}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-4 whitespace-nowrap">
                                                     <div className="text-sm text-gray-900">
-                                                        {new Date(bill.due_date).toLocaleDateString()}
+                                                        {bill.taxpayer ? (
+                                                            <>
+                                                                {bill.taxpayer.first_name} {bill.taxpayer.last_name}
+                                                                <div className="text-xs text-gray-500">
+                                                                    {bill.taxpayer.tax_id}
+                                                                </div>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <span className="font-medium text-blue-600">
+                                                                    {bill.taxpayer_count || 0} Taxpayers
+                                                                </span>
+                                                                <div className="text-xs text-gray-500">
+                                                                    Consolidated Bill
+                                                                </div>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-4 whitespace-nowrap">
+                                                    <div className="text-sm text-gray-900">
+                                                        {new Date(bill.period_start).toLocaleDateString()} - {new Date(bill.period_end).toLocaleDateString()}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-4 whitespace-nowrap">
+                                                    <div className="text-sm text-gray-900">
+                                                        {formatCurrency(bill.total_amount)}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-4 whitespace-nowrap">
@@ -382,17 +380,29 @@ export default function TaxBillsIndex({
                                                 </td>
                                                 <td className="px-4 py-4 whitespace-nowrap">
                                                     <div className="text-sm text-gray-900">
-                                                        {new Date(bill.created_at).toLocaleDateString()}
+                                                        {new Date(bill.due_date).toLocaleDateString()}
                                                     </div>
                                                 </td>
-                                                <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
-                                                    <Link
-                                                        href={route('operator.tax-bills.show', bill.id)}
-                                                        className="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded-md text-blue-600 bg-blue-100 hover:bg-blue-200"
-                                                    >
-                                                        <Eye className="h-3 w-3 mr-1" />
-                                                        View
-                                                    </Link>
+                                                <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                                    <div className="flex space-x-2">
+                                                        <Link
+                                                            href={`/operator/tax-bills/${bill.id}`}
+                                                            className="text-blue-600 hover:text-blue-900"
+                                                            onClick={() => console.log('Clicked view link for tax bill ID:', bill.id)}
+                                                        >
+                                                            <Eye className="h-4 w-4" />
+                                                        </Link>
+                                                        <a
+                                                            href="#"
+                                                            className="text-green-600 hover:text-green-900"
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                handleDownload(bill.id);
+                                                            }}
+                                                        >
+                                                            <Download className="h-4 w-4" />
+                                                        </a>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         )) : (
@@ -407,13 +417,13 @@ export default function TaxBillsIndex({
                             </div>
 
                             {/* Pagination */}
-                            {taxBills.links && (
+                            {safeTaxBills.links && safeTaxBills.links.length > 3 && (
                                 <div className="mt-6 flex justify-between items-center">
                                     <p className="text-sm text-gray-700">
-                                        Showing {taxBills.from} to {taxBills.to} of {taxBills.total} results
+                                        Showing {safeTaxBills.from || 0} to {safeTaxBills.to || 0} of {safeTaxBills.total || 0} results
                                     </p>
                                     <div className="flex space-x-1">
-                                        {taxBills.links.map((link, index) => (
+                                        {safeTaxBills.links.map((link, index) => (
                                             <Link
                                                 key={index}
                                                 href={link.url || '#'}

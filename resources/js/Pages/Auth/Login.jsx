@@ -21,7 +21,7 @@ export default function Login() {
           <div className="text-center">
             <h2 className="text-3xl font-extrabold text-white">GTP Portal</h2>
             <p className="mt-2 text-sm text-gray-300">
-              Consumption Tax Collection System
+              Withholding Tax (WHT) Collection System
             </p>
           </div>
         </div>

@@ -6,7 +6,7 @@ return [
         'default' => [
             'api' => [
                 'title' => 'GTP Tax Portal API',
-                'description' => 'API for Consumption Tax Collection from Betting Operators',
+                'description' => 'API for Withholding Tax (WHT) Collection from Betting Operators',
                 'version' => '1.0.0',
                 'contact' => [
                     'name' => 'GTP Tax Portal Support',

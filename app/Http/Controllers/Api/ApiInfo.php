@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 /**
  * @OA\Info(
  *     title="GTP Tax Portal API",
- *     description="API for Consumption Tax Collection from Betting Operations - Operators submit punters' winning records for tax assessment and collection",
+ *     description="API for Withholding Tax (WHT) Collection from Betting Operations - Operators submit punters' winning records for tax assessment and collection",
  *     version="1.0.0",
  *     @OA\Contact(
  *         name="GTP Tax Portal Support",

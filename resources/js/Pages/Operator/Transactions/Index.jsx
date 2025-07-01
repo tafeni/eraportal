@@ -121,7 +121,7 @@ export default function TransactionsIndex({
                             <CardContent>
                                 <div className="text-2xl font-bold text-blue-600">{formatCurrency(stats.total_tax)}</div>
                                 <p className="text-xs text-gray-500 mt-1">
-                                    5% consumption tax
+                                    5% withholding tax (WHT)
                                 </p>
                             </CardContent>
                         </Card>
