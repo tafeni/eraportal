@@ -8,10 +8,10 @@ export default function Edit({ auth, user, operator }) {
     const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
 
     const { data, setData, put, processing, errors } = useForm({
-        name: user.name || '',
-        email: user.email || '',
+        name: user?.name || '',
+        email: user?.email || '',
         company_name: operator?.name || '',
-        license_number: operator?.license_number || '',
+        rc_number: operator?.rc_number || '',
         company_email: operator?.email || '',
         contact_person: operator?.contact_person || '',
         phone: operator?.phone || '',
@@ -162,27 +162,24 @@ export default function Edit({ auth, user, operator }) {
                                     </div>
 
                                     <div>
-                                        <label htmlFor="license_number" className="block text-sm font-medium text-gray-700 mb-2">
-                                            License Number
+                                        <label htmlFor="rc_number" className="block text-sm font-medium text-gray-700 mb-2">
+                                            RC Number
                                         </label>
-                                        <div className="relative">
-                                            <Badge className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                                        <div className="mt-1">
                                             <input
-                                                id="license_number"
                                                 type="text"
-                                                value={data.license_number}
-                                                onChange={(e) => setData('license_number', e.target.value)}
-                                                className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent ${
-                                                    errors.license_number ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                                                id="rc_number"
+                                                className={`mt-1 block w-full rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm ${
+                                                    errors.rc_number ? 'border-red-500 bg-red-50' : 'border-gray-300'
                                                 }`}
-                                                placeholder="Enter license number"
+                                                value={data.rc_number}
+                                                onChange={(e) => setData('rc_number', e.target.value)}
                                             />
                                         </div>
-                                        {errors.license_number && (
-                                            <p className="mt-2 text-sm text-red-600 flex items-center">
-                                                <span className="w-4 h-4 mr-1">⚠️</span>
-                                                {errors.license_number}
-                                            </p>
+                                        {errors.rc_number && (
+                                            <div className="text-red-500 text-xs mt-1">
+                                                {errors.rc_number}
+                                            </div>
                                         )}
                                     </div>
 

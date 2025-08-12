@@ -64,7 +64,7 @@ class ProfileController extends Controller
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             // Operator company details
             'company_name' => 'required|string|max:255',
-            'license_number' => 'required|string|max:255|unique:operators,license_number,' . $user->operator->id,
+            'rc_number' => 'required|string|max:255|unique:operators,rc_number,' . $user->operator->id,
             'company_email' => 'required|string|email|max:255|unique:operators,email,' . $user->operator->id,
             'contact_person' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
@@ -92,7 +92,7 @@ class ProfileController extends Controller
         // Update operator data
         $operator = $user->operator;
         $operator->name = $validated['company_name'];
-        $operator->license_number = $validated['license_number'];
+        $operator->rc_number = $validated['rc_number'];
         $operator->email = $validated['company_email'];
         $operator->contact_person = $validated['contact_person'];
         $operator->phone = $validated['phone'];

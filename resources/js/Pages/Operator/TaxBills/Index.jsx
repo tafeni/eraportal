@@ -355,15 +355,28 @@ export default function TaxBillsIndex({
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-4">
-                                                    <div className="text-sm font-medium text-gray-900">
-                                                        {bill.taxpayer.first_name} {bill.taxpayer.last_name}
-                                                    </div>
-                                                    <div className="text-sm text-gray-500">
-                                                        {bill.taxpayer.tax_id}
-                                                    </div>
-                                                    <div className="text-xs text-gray-400">
-                                                        {bill.taxpayer.email}
-                                                    </div>
+                                                    {bill.taxpayer ? (
+                                                        <>
+                                                            <div className="text-sm font-medium text-gray-900">
+                                                                {bill.taxpayer.first_name} {bill.taxpayer.last_name}
+                                                            </div>
+                                                            <div className="text-sm text-gray-500">
+                                                                {bill.taxpayer.tax_id}
+                                                            </div>
+                                                            <div className="text-xs text-gray-400">
+                                                                {bill.taxpayer.email}
+                                                            </div>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <div className="text-sm font-medium text-blue-600">
+                                                                {bill.taxpayer_count || 'Multiple'} Taxpayers
+                                                            </div>
+                                                            <div className="text-xs text-gray-500">
+                                                                Consolidated Bill
+                                                            </div>
+                                                        </>
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-4 whitespace-nowrap">
                                                     <div className="text-sm font-bold text-green-600">

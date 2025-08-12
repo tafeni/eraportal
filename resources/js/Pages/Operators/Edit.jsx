@@ -5,7 +5,7 @@ import MainLayout from '@/Layouts/MainLayout';
 export default function Edit({ operator }) {
   const { data, setData, put, processing, errors, reset } = useForm({
     name: operator.name || '',
-    license_number: operator.license_number || '',
+    rc_number: operator.rc_number || '',
     address: operator.address || '',
     contact_person: operator.contact_person || '',
     email: operator.email || '',
@@ -64,22 +64,22 @@ export default function Edit({ operator }) {
                   {errors.name && <div className="text-red-500 text-xs mt-1">{errors.name}</div>}
                 </div>
 
-                {/* License Number */}
+                {/* RC Number */}
                 <div className="sm:col-span-3">
-                  <label htmlFor="license_number" className="block text-sm font-medium text-gray-700">
-                    License Number
+                  <label htmlFor="rc_number" className="block text-sm font-medium text-gray-700">
+                    RC Number
                   </label>
                   <div className="mt-1">
                     <input
                       type="text"
-                      name="license_number"
-                      id="license_number"
-                      value={data.license_number}
-                      onChange={(e) => setData('license_number', e.target.value)}
+                      name="rc_number"
+                      id="rc_number"
+                      value={data.rc_number}
+                      onChange={(e) => setData('rc_number', e.target.value)}
                       className="shadow-sm focus:ring-green-500 focus:border-green-500 block w-full sm:text-sm border-gray-300 rounded-md"
                     />
                   </div>
-                  {errors.license_number && <div className="text-red-500 text-xs mt-1">{errors.license_number}</div>}
+                  {errors.rc_number && <div className="text-red-500 text-xs mt-1">{errors.rc_number}</div>}
                 </div>
 
                 {/* Email */}

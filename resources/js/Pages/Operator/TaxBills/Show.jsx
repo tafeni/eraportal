@@ -257,64 +257,95 @@ export default function TaxBillShow({
                                 <span>Taxpayer Information</span>
                             </CardTitle>
                             <CardDescription>
-                                Details of the taxpayer for this bill
+                                {taxBill.taxpayer ? 'Details of the taxpayer for this bill' : 'Consolidated Tax Bill'}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-500">Full Name</label>
-                                        <p className="text-lg font-semibold text-gray-900">
-                                            {`${taxBill.taxpayer.first_name} ${taxBill.taxpayer.last_name}`}
-                                        </p>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-2 gap-4">
+                            {taxBill.taxpayer ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-4">
                                         <div>
-                                            <label className="text-sm font-medium text-gray-500">Tax ID</label>
-                                            <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.tax_id}</p>
+                                            <label className="text-sm font-medium text-gray-500">Full Name</label>
+                                            <p className="text-lg font-semibold text-gray-900">
+                                                {`${taxBill.taxpayer.first_name} ${taxBill.taxpayer.last_name}`}
+                                            </p>
                                         </div>
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-500">Gender</label>
-                                            <p className="text-sm text-gray-900 capitalize">{taxBill.taxpayer.gender}</p>
+                                        
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-500">Tax ID</label>
+                                                <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.tax_id}</p>
+                                            </div>
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-500">Gender</label>
+                                                <p className="text-sm text-gray-900 capitalize">{taxBill.taxpayer.gender}</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-500">BVN</label>
+                                                <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.bvn || 'Not available'}</p>
+                                            </div>
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-500">NIN</label>
+                                                <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.nin || 'Not available'}</p>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-4">
                                         <div>
-                                            <label className="text-sm font-medium text-gray-500">BVN</label>
-                                            <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.bvn || 'Not available'}</p>
+                                            <label className="text-sm font-medium text-gray-500">Email</label>
+                                            <p className="text-sm text-gray-900">{taxBill.taxpayer.email}</p>
                                         </div>
+                                        
                                         <div>
-                                            <label className="text-sm font-medium text-gray-500">NIN</label>
-                                            <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.nin || 'Not available'}</p>
+                                            <label className="text-sm font-medium text-gray-500">Phone</label>
+                                            <p className="text-sm text-gray-900">{taxBill.taxpayer.telephone}</p>
+                                        </div>
+
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">Local Government</label>
+                                            <p className="text-sm text-gray-900">{taxBill.taxpayer.local_government || 'Not specified'}</p>
+                                        </div>
+
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">Preferred Tax Office</label>
+                                            <p className="text-sm text-gray-900">{taxBill.taxpayer.preferred_tax_office || 'Not specified'}</p>
                                         </div>
                                     </div>
                                 </div>
-
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-500">Email</label>
-                                        <p className="text-sm text-gray-900">{taxBill.taxpayer.email}</p>
+                            ) : (
+                                <div className="space-y-6">
+                                    <div className="bg-blue-50 border-l-4 border-blue-500 p-4">
+                                        <div className="flex">
+                                            <div className="flex-shrink-0">
+                                                <AlertTriangle className="h-5 w-5 text-blue-600" />
+                                            </div>
+                                            <div className="ml-3">
+                                                <p className="text-sm text-blue-700 font-medium">
+                                                    This is a consolidated tax bill covering multiple taxpayers.
+                                                </p>
+                                                <p className="text-sm text-blue-600 mt-1">
+                                                    Individual taxpayer information is available in the transaction details below.
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
                                     
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-500">Phone</label>
-                                        <p className="text-sm text-gray-900">{taxBill.taxpayer.telephone}</p>
-                                    </div>
-
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-500">Local Government</label>
-                                        <p className="text-sm text-gray-900">{taxBill.taxpayer.local_government || 'Not specified'}</p>
-                                    </div>
-
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-500">Preferred Tax Office</label>
-                                        <p className="text-sm text-gray-900">{taxBill.taxpayer.preferred_tax_office || 'Not specified'}</p>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">Total Taxpayers</label>
+                                            <p className="text-lg font-semibold text-blue-600">{transactions?.length > 0 ? [...new Set(transactions.map(t => t.taxpayer_id))].filter(Boolean).length : 'N/A'}</p>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">Total Transactions</label>
+                                            <p className="text-lg font-semibold text-blue-600">{transactions?.length || 0}</p>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            )}
                         </CardContent>
                     </Card>
 
