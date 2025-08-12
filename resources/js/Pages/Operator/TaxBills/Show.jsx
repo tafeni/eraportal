@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
@@ -24,14 +24,10 @@ import {
 export default function TaxBillShow({ 
     auth, 
     taxBill, 
-    transactions,
-    taxpayer,
-    stats,
-    paymentReference
+    operator,
+    transactions 
 }) {
     const [isProcessing, setIsProcessing] = useState(false);
-
-    console.log('TaxBillShow props:', { auth, taxBill, transactions, taxpayer, stats, paymentReference });
 
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat('en-NG', {
@@ -66,55 +62,27 @@ export default function TaxBillShow({
     const downloadBill = async () => {
         setIsProcessing(true);
         try {
-            console.log('Starting PDF download for tax bill ID:', taxBill.id);
-            
-            // Create a form element
-            const form = document.createElement('form');
-            form.method = 'GET';
-            form.action = `/operator/tax-bills/${taxBill.id}/download`;
-            
-            // Add CSRF token
-            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const csrfInput = document.createElement('input');
-            csrfInput.type = 'hidden';
-            csrfInput.name = '_token';
-            csrfInput.value = csrfToken;
-            form.appendChild(csrfInput);
-            
-            // Submit the form for direct download (no new tab)
-            document.body.appendChild(form);
-            form.submit();
-            document.body.removeChild(form);
-            
-            console.log('PDF download form submitted');
-            
-        } catch (error) {
-            console.error('Download error:', error);
-            alert('Failed to download bill. Please try again.');
-        } finally {
-            setIsProcessing(false);
-        }
-    };
+            const response = await fetch(route('operator.tax-bills.download', taxBill.id), {
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                },
+            });
 
-    const printBill = async () => {
-        setIsProcessing(true);
-        try {
-            console.log('Starting print process for tax bill ID:', taxBill.id);
-            
-            // Open the printable view in a new window
-            const printUrl = `/operator/tax-bills/${taxBill.id}/print`;
-            const printWindow = window.open(printUrl, '_blank', 'width=800,height=600');
-            
-            if (printWindow) {
-                console.log('Print window opened successfully');
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `tax-bill-${taxBill.bill_number}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
             } else {
-                // If popup is blocked, inform the user
-                alert('Please allow popups to open the print view');
+                alert('Failed to download bill. Please try again.');
             }
-            
         } catch (error) {
-            console.error('Print error:', error);
-            alert('Failed to open print view. Please try again.');
+            alert('Failed to download bill. Please try again.');
         } finally {
             setIsProcessing(false);
         }
@@ -123,7 +91,7 @@ export default function TaxBillShow({
     const sendBill = async () => {
         setIsProcessing(true);
         try {
-            const response = await fetch(`/operator/tax-bills/${taxBill.id}/send`, {
+            const response = await fetch(route('operator.tax-bills.send', taxBill.id), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -135,7 +103,7 @@ export default function TaxBillShow({
             
             if (result.success) {
                 alert('Tax bill sent successfully!');
-                window.location.reload();
+                router.reload();
             } else {
                 alert(`Failed to send bill: ${result.message}`);
             }
@@ -151,7 +119,7 @@ export default function TaxBillShow({
             header={
                 <div className="flex items-center space-x-4">
                     <Link 
-                        href="/operator/tax-bills" 
+                        href={route('operator.tax-bills.index')} 
                         className="text-gray-600 hover:text-gray-800"
                     >
                         <ArrowLeft className="h-5 w-5" />
@@ -197,7 +165,7 @@ export default function TaxBillShow({
                                         <span>Tax Bill Summary</span>
                                     </CardTitle>
                                     <CardDescription>
-                                        Withholding tax (WHT) bill for punter winnings
+                                        Consumption tax bill for punter winnings
                                     </CardDescription>
                                 </div>
                                 <Badge className={getStatusBadgeColor(taxBill.status)}>
@@ -230,7 +198,7 @@ export default function TaxBillShow({
                                 <div className="space-y-4">
                                     <div>
                                         <label className="text-sm font-medium text-gray-500">Tax Amount</label>
-                                        <p className="text-2xl font-bold text-green-600">{formatCurrency(taxBill.total_amount)}</p>
+                                        <p className="text-2xl font-bold text-green-600">{formatCurrency(taxBill.tax_amount)}</p>
                                     </div>
                                     <div>
                                         <label className="text-sm font-medium text-gray-500">Period</label>
@@ -289,39 +257,39 @@ export default function TaxBillShow({
                                 <span>Taxpayer Information</span>
                             </CardTitle>
                             <CardDescription>
-                                {taxpayer ? 'Details of the taxpayer for this bill' : 'This is a consolidated bill for multiple taxpayers'}
+                                {taxBill.taxpayer ? 'Details of the taxpayer for this bill' : 'Consolidated Tax Bill'}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {taxpayer ? (
+                            {taxBill.taxpayer ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-4">
                                         <div>
                                             <label className="text-sm font-medium text-gray-500">Full Name</label>
                                             <p className="text-lg font-semibold text-gray-900">
-                                                {`${taxpayer.first_name} ${taxpayer.last_name}`}
+                                                {`${taxBill.taxpayer.first_name} ${taxBill.taxpayer.last_name}`}
                                             </p>
                                         </div>
                                         
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
                                                 <label className="text-sm font-medium text-gray-500">Tax ID</label>
-                                                <p className="text-sm text-gray-900 font-mono">{taxpayer.tax_id}</p>
+                                                <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.tax_id}</p>
                                             </div>
                                             <div>
                                                 <label className="text-sm font-medium text-gray-500">Gender</label>
-                                                <p className="text-sm text-gray-900 capitalize">{taxpayer.gender}</p>
+                                                <p className="text-sm text-gray-900 capitalize">{taxBill.taxpayer.gender}</p>
                                             </div>
                                         </div>
 
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
                                                 <label className="text-sm font-medium text-gray-500">BVN</label>
-                                                <p className="text-sm text-gray-900 font-mono">{taxpayer.bvn || 'Not available'}</p>
+                                                <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.bvn || 'Not available'}</p>
                                             </div>
                                             <div>
                                                 <label className="text-sm font-medium text-gray-500">NIN</label>
-                                                <p className="text-sm text-gray-900 font-mono">{taxpayer.nin || 'Not available'}</p>
+                                                <p className="text-sm text-gray-900 font-mono">{taxBill.taxpayer.nin || 'Not available'}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -329,40 +297,51 @@ export default function TaxBillShow({
                                     <div className="space-y-4">
                                         <div>
                                             <label className="text-sm font-medium text-gray-500">Email</label>
-                                            <p className="text-sm text-gray-900">{taxpayer.email || 'Not available'}</p>
+                                            <p className="text-sm text-gray-900">{taxBill.taxpayer.email}</p>
                                         </div>
+                                        
                                         <div>
                                             <label className="text-sm font-medium text-gray-500">Phone</label>
-                                            <p className="text-sm text-gray-900">{taxpayer.telephone || 'Not available'}</p>
+                                            <p className="text-sm text-gray-900">{taxBill.taxpayer.telephone}</p>
                                         </div>
+
                                         <div>
                                             <label className="text-sm font-medium text-gray-500">Local Government</label>
-                                            <p className="text-sm text-gray-900">{taxpayer.local_government || 'Not specified'}</p>
+                                            <p className="text-sm text-gray-900">{taxBill.taxpayer.local_government || 'Not specified'}</p>
                                         </div>
 
                                         <div>
                                             <label className="text-sm font-medium text-gray-500">Preferred Tax Office</label>
-                                            <p className="text-sm text-gray-900">{taxpayer.preferred_tax_office || 'Not specified'}</p>
+                                            <p className="text-sm text-gray-900">{taxBill.taxpayer.preferred_tax_office || 'Not specified'}</p>
                                         </div>
                                     </div>
                                 </div>
                             ) : (
-                                <div className="text-center py-8">
-                                    <div className="bg-blue-50 rounded-lg p-6">
-                                        <User className="h-12 w-12 text-blue-400 mx-auto mb-4" />
-                                        <h3 className="text-lg font-medium text-gray-900 mb-2">Consolidated Tax Bill</h3>
-                                        <p className="text-sm text-gray-600 mb-4">
-                                            This tax bill covers multiple taxpayers. Individual taxpayer details are shown in the transactions section below.
-                                        </p>
-                                        <div className="grid grid-cols-2 gap-4 text-sm">
-                                            <div>
-                                                <span className="font-medium text-gray-500">Total Taxpayers:</span>
-                                                <span className="ml-2 text-gray-900">{stats?.unique_taxpayers || 'N/A'}</span>
+                                <div className="space-y-6">
+                                    <div className="bg-blue-50 border-l-4 border-blue-500 p-4">
+                                        <div className="flex">
+                                            <div className="flex-shrink-0">
+                                                <AlertTriangle className="h-5 w-5 text-blue-600" />
                                             </div>
-                                            <div>
-                                                <span className="font-medium text-gray-500">Total Transactions:</span>
-                                                <span className="ml-2 text-gray-900">{transactions?.length || 0}</span>
+                                            <div className="ml-3">
+                                                <p className="text-sm text-blue-700 font-medium">
+                                                    This is a consolidated tax bill covering multiple taxpayers.
+                                                </p>
+                                                <p className="text-sm text-blue-600 mt-1">
+                                                    Individual taxpayer information is available in the transaction details below.
+                                                </p>
                                             </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">Total Taxpayers</label>
+                                            <p className="text-lg font-semibold text-blue-600">{transactions?.length > 0 ? [...new Set(transactions.map(t => t.taxpayer_id))].filter(Boolean).length : 'N/A'}</p>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-500">Total Transactions</label>
+                                            <p className="text-lg font-semibold text-blue-600">{transactions?.length || 0}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -391,9 +370,6 @@ export default function TaxBillShow({
                                                     Reference
                                                 </th>
                                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                                    Punter Details
-                                                </th>
-                                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                     Date
                                                 </th>
                                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -413,19 +389,6 @@ export default function TaxBillShow({
                                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
                                                         {transaction.transaction_reference}
                                                     </td>
-                                                    <td className="px-6 py-4 text-sm text-gray-900">
-                                                        <div className="space-y-1">
-                                                            <div className="font-medium">
-                                                                {transaction.punter_full_name || 'N/A'}
-                                                            </div>
-                                                            <div className="text-xs text-gray-500">
-                                                                {transaction.punter_email || 'No email'}
-                                                            </div>
-                                                            <div className="text-xs text-gray-500">
-                                                                {transaction.punter_telephone || 'No phone'}
-                                                            </div>
-                                                        </div>
-                                                    </td>
                                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                                         {new Date(transaction.transaction_date).toLocaleDateString()}
                                                     </td>
@@ -437,7 +400,7 @@ export default function TaxBillShow({
                                                     </td>
                                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                                         <Link
-                                                            href={`/operator/transactions/${transaction.id}`}
+                                                            href={route('operator.transactions.show', transaction.id)}
                                                             className="text-green-600 hover:text-green-900 flex items-center space-x-1"
                                                         >
                                                             <Eye className="h-4 w-4" />
@@ -497,17 +460,13 @@ export default function TaxBillShow({
                                     </Button>
                                 )}
 
-                                <Button 
-                                    variant="outline" 
-                                    onClick={printBill}
-                                    disabled={isProcessing}
-                                >
+                                <Button variant="outline">
                                     <FileText className="h-4 w-4 mr-2" />
-                                    {isProcessing ? 'Preparing...' : 'Print Bill'}
+                                    Print Bill
                                 </Button>
 
                                 <Link
-                                    href="/operator/tax-bills"
+                                    href={route('operator.tax-bills.index')}
                                     className="inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
                                 >
                                     Back to Tax Bills

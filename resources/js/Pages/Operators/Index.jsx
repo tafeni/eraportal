@@ -96,9 +96,9 @@ export default function Index({ operators, filters }) {
                   <th
                     scope="col"
                     className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
-                    onClick={() => handleSort('license_number')}
+                    onClick={() => handleSort('rc_number')}
                   >
-                    License Number {getSortIcon('license_number')}
+                    RC Number {getSortIcon('rc_number')}
                   </th>
                   <th
                     scope="col"
@@ -134,7 +134,7 @@ export default function Index({ operators, filters }) {
                         <div className="text-sm font-medium text-gray-900">{operator.name}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-500">{operator.license_number}</div>
+                        <div className="text-sm text-gray-500">{operator.rc_number}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-gray-500">{operator.email}</div>

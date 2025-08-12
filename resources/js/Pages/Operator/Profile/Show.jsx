@@ -174,13 +174,13 @@ export default function Show({ auth, user, operator }) {
                                                 </div>
                                             </div>
                                             <div className="space-y-2">
-                                                <label className="text-sm font-semibold text-gray-500 uppercase tracking-wide">License Number</label>
+                                                <label className="text-sm font-semibold text-gray-500 uppercase tracking-wide">RC Number</label>
                                                 <div className="flex items-center space-x-3">
                                                     <div className="p-2 bg-indigo-50 rounded-lg">
                                                         <CreditCard className="h-4 w-4 text-indigo-600" />
                                                     </div>
                                                     <p className="text-lg font-mono font-medium text-gray-900 bg-gray-50 px-3 py-1 rounded-md">
-                                                        {operator.license_number}
+                                                        {operator.rc_number}
                                                     </p>
                                                 </div>
                                             </div>

@@ -509,7 +509,7 @@ class TaxBillController extends Controller
             // STEP 2: Generate payment reference from external API
             // Prepare data for payment reference API
             $paymentRefData = [
-                'operator_license_id' => $operator->license_number,
+                'operator_rc_number' => $operator->rc_number,
                 'revenue_code' => '32134', // Gaming Machine and Amusement
                 'date_from' => $request->date_from,
                 'date_to' => $request->date_to,

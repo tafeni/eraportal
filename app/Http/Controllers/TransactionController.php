@@ -93,7 +93,7 @@ class TransactionController extends Controller
     public function storeApi(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'operator_license' => 'required|string|exists:operators,license_number',
+            'operator_license' => 'required|string|exists:operators,rc_number',
             'taxpayer_tax_id' => 'required|string',
             'stake_amount' => 'required|numeric|min:0',
             'winning_amount' => 'required|numeric|min:0',
@@ -114,7 +114,7 @@ class TransactionController extends Controller
         $validated = $validator->validated();
 
         // Find operator
-        $operator = Operator::where('license_number', $validated['operator_license'])->first();
+        $operator = Operator::where('rc_number', $validated['operator_license'])->first();
         if (!$operator) {
             return response()->json(['error' => 'Operator not found'], 404);
         }
@@ -300,7 +300,7 @@ class TransactionController extends Controller
                 }
                 
                 // Find operator by license number
-                $operator = Operator::where('license_number', $operatorLicense)->first();
+                $operator = Operator::where('rc_number', $operatorLicense)->first();
                 \Log::info("Checking operator license: {$operatorLicense}, Found: " . ($operator ? 'Yes' : 'No'));
                 
                 if (!$operator) {

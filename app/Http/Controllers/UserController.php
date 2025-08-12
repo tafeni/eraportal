@@ -45,7 +45,7 @@ class UserController extends Controller
             'active' => 'required|boolean',
             // Operator fields (required when role is operator)
             'company_name' => 'required_if:role,operator|string|max:255',
-            'license_number' => 'required_if:role,operator|string|max:50|unique:operators,license_number',
+            'rc_number' => 'required_if:role,operator|string|max:50|unique:operators,rc_number',
             'company_email' => 'required_if:role,operator|string|email|max:255',
             'contact_person' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
@@ -65,7 +65,7 @@ class UserController extends Controller
         if ($validated['role'] === 'operator') {
             $operator = Operator::create([
                 'name' => $validated['company_name'],
-                'license_number' => $validated['license_number'],
+                'rc_number' => $validated['rc_number'],
                 'email' => $validated['company_email'],
                 'contact_person' => $validated['contact_person'] ?? $validated['name'],
                 'phone' => $validated['phone'] ?? null,
@@ -137,12 +137,12 @@ class UserController extends Controller
         // Add operator validation rules if role is operator
         if ($request->input('role') === 'operator') {
             $validationRules['company_name'] = 'required|string|max:255';
-            $validationRules['license_number'] = 'required|string|max:50';
+            $validationRules['rc_number'] = 'required|string|max:50';
             
             // Only validate uniqueness if license number changed or new operator
             if (!$user->isOperator() || 
-                ($user->isOperator() && $user->operator && $user->operator->license_number !== $request->input('license_number'))) {
-                $validationRules['license_number'] .= '|unique:operators,license_number';
+                ($user->isOperator() && $user->operator && $user->operator->rc_number !== $request->input('rc_number'))) {
+                $validationRules['rc_number'] .= '|unique:operators,rc_number';
             }
             
             $validationRules['company_email'] = 'required|string|email|max:255';
@@ -175,7 +175,7 @@ class UserController extends Controller
             if ($user->isOperator() && $user->operator) {
                 $user->operator->update([
                     'name' => $validated['company_name'],
-                    'license_number' => $validated['license_number'],
+                    'rc_number' => $validated['rc_number'],
                     'email' => $validated['company_email'],
                     'contact_person' => $validated['contact_person'] ?? $validated['name'],
                     'phone' => $validated['phone'] ?? null,
@@ -185,7 +185,7 @@ class UserController extends Controller
                 // Create new operator record
                 $operator = Operator::create([
                     'name' => $validated['company_name'],
-                    'license_number' => $validated['license_number'],
+                    'rc_number' => $validated['rc_number'],
                     'email' => $validated['company_email'],
                     'contact_person' => $validated['contact_person'] ?? $validated['name'],
                     'phone' => $validated['phone'] ?? null,

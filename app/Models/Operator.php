@@ -14,7 +14,7 @@ class Operator extends Model
 
     protected $fillable = [
         'name',
-        'license_number',
+        'rc_number',
         'address',
         'contact_person',
         'email',

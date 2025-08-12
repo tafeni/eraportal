@@ -17,7 +17,7 @@ class OperatorController extends Controller
         $operators = Operator::query()
             ->when($request->search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('license_number', 'like', "%{$search}%")
+                    ->orWhere('rc_number', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             })
             ->when($request->status, function ($query, $status) {
@@ -48,7 +48,7 @@ class OperatorController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'license_number' => 'required|string|max:255|unique:operators',
+            'rc_number' => 'required|string|max:255|unique:operators',
             'address' => 'nullable|string',
             'contact_person' => 'nullable|string|max:255',
             'email' => 'required|email|max:255|unique:operators',
@@ -113,7 +113,7 @@ class OperatorController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'license_number' => 'required|string|max:255|unique:operators,license_number,' . $operator->id,
+            'rc_number' => 'required|string|max:255|unique:operators,rc_number,' . $operator->id,
             'address' => 'nullable|string',
             'contact_person' => 'nullable|string|max:255',
             'email' => 'required|email|max:255|unique:operators,email,' . $operator->id,
