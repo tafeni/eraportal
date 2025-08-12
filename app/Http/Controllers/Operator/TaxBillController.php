@@ -9,12 +9,8 @@ use App\Models\Taxpayer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Carbon\Carbon;
-use PDF;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\TaxBillMail;
 
 class TaxBillController extends Controller
 {
@@ -25,103 +21,45 @@ class TaxBillController extends Controller
     {
         $user = Auth::user();
         
-        \Log::info('TaxBill index method called', [
-            'user_id' => $user->id,
-            'user_email' => $user->email,
-            'is_operator' => $user->isOperator()
-        ]);
-        
         if (!$user->isOperator()) {
             abort(403, 'Access denied.');
         }
 
         $operator = $user->operator;
-        
-        \Log::info('Operator found', [
-            'operator_id' => $operator->id,
-            'operator_name' => $operator->name
-        ]);
 
-        try {
-            $taxBills = TaxBill::with(['taxpayer', 'operator', 'transactions.taxpayer'])
-                ->where('operator_id', $operator->id)
-                ->when($request->search, function ($query, $search) {
-                    $query->whereHas('taxpayer', function ($q) use ($search) {
-                        $q->where('first_name', 'like', "%{$search}%")
-                          ->orWhere('last_name', 'like', "%{$search}%")
-                          ->orWhere('tax_id', 'like', "%{$search}%");
-                    });
-                })
-                ->when($request->status, function ($query, $status) {
-                    $query->where('status', $status);
-                })
-                ->when($request->date_from, function ($query, $dateFrom) {
-                    $query->where('created_at', '>=', $dateFrom);
-                })
-                ->when($request->date_to, function ($query, $dateTo) {
-                    $query->where('created_at', '<=', $dateTo);
-                })
-                ->orderBy($request->sort ?? 'created_at', $request->direction ?? 'desc')
-                ->paginate(15)
-                ->withQueryString();
-            
-            // Add taxpayer count to each tax bill
-            $taxBills->getCollection()->transform(function ($bill) {
-                // Count unique taxpayers for this bill
-                $uniqueTaxpayers = $bill->transactions->pluck('taxpayer_id')->filter()->unique();
-                $bill->taxpayer_count = $uniqueTaxpayers->count();
-                return $bill;
-            });
-            
-            \Log::info('Tax bills query executed', [
-                'count' => $taxBills->count(),
-                'total' => $taxBills->total()
-            ]);
-            
-            $stats = [
+        $taxBills = TaxBill::with(['taxpayer', 'operator'])
+            ->where('operator_id', $operator->id)
+            ->when($request->search, function ($query, $search) {
+                $query->whereHas('taxpayer', function ($q) use ($search) {
+                    $q->where('first_name', 'like', "%{$search}%")
+                      ->orWhere('last_name', 'like', "%{$search}%")
+                      ->orWhere('tax_id', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->status, function ($query, $status) {
+                $query->where('status', $status);
+            })
+            ->when($request->date_from, function ($query, $dateFrom) {
+                $query->where('created_at', '>=', $dateFrom);
+            })
+            ->when($request->date_to, function ($query, $dateTo) {
+                $query->where('created_at', '<=', $dateTo);
+            })
+            ->orderBy($request->sort ?? 'created_at', $request->direction ?? 'desc')
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('Operator/TaxBills/Index', [
+            'taxBills' => $taxBills,
+            'filters' => $request->only(['search', 'status', 'date_from', 'date_to', 'sort', 'direction']),
+            'operator' => $operator,
+            'stats' => [
                 'total_amount' => TaxBill::where('operator_id', $operator->id)->sum('total_amount'),
                 'pending_amount' => TaxBill::where('operator_id', $operator->id)->where('status', 'pending')->sum('total_amount'),
                 'paid_amount' => TaxBill::where('operator_id', $operator->id)->where('status', 'paid')->sum('total_amount'),
                 'total_bills' => TaxBill::where('operator_id', $operator->id)->count(),
-                'pending_bills' => TaxBill::where('operator_id', $operator->id)->where('status', 'pending')->count(),
-                'paid_bills' => TaxBill::where('operator_id', $operator->id)->where('status', 'paid')->count(),
-            ];
-            
-            \Log::info('Stats calculated', $stats);
-            
-            return Inertia::render('Operator/TaxBills/Index', [
-                'auth' => [
-                    'user' => $user
-                ],
-                'taxBills' => $taxBills,
-                'filters' => $request->only(['search', 'status', 'date_from', 'date_to', 'sort', 'direction']),
-                'operator' => $operator,
-                'stats' => $stats
-            ]);
-        } catch (\Exception $e) {
-            \Log::error('Error in tax bills index', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return Inertia::render('Operator/TaxBills/Index', [
-                'auth' => [
-                    'user' => $user
-                ],
-                'taxBills' => [],
-                'filters' => $request->only(['search', 'status', 'date_from', 'date_to', 'sort', 'direction']),
-                'operator' => $operator,
-                'stats' => [
-                    'total_amount' => 0,
-                    'pending_amount' => 0,
-                    'paid_amount' => 0,
-                    'total_bills' => 0,
-                    'pending_bills' => 0,
-                    'paid_bills' => 0,
-                ],
-                'error' => 'An error occurred while loading tax bills. Please try again.'
-            ]);
-        }
+            ]
+        ]);
     }
 
     /**
@@ -364,6 +302,17 @@ class TaxBillController extends Controller
                 'message' => 'Payment processing failed: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Generate a unique bill number.
+     */
+    private function generateBillNumber($operatorId)
+    {
+        $prefix = 'BILL';
+        $timestamp = now()->format('YmdHis');
+        $random = rand(1000, 9999);
+        return "{$prefix}-{$operatorId}-{$timestamp}-{$random}";
     }
 
     /**
@@ -736,329 +685,29 @@ class TaxBillController extends Controller
     }
 
     /**
-     * Display the specified tax bill.
-     *
-     * @param  \App\Models\TaxBill  $taxBill
-     * @return \Inertia\Response
+     * Show specific tax bill details.
      */
     public function show(TaxBill $taxBill)
     {
         $user = Auth::user();
         
-        \Log::info('TaxBill show method called', [
-            'user_id' => $user->id,
-            'user_email' => $user->email,
-            'tax_bill_id' => $taxBill->id,
-            'is_operator' => $user->isOperator()
-        ]);
-        
-        if (!$user->isOperator()) {
+        if (!$user->isOperator() || $taxBill->operator_id !== $user->operator->id) {
             abort(403, 'Access denied.');
         }
-        
-        $operator = $user->operator;
-        
-        \Log::info('Operator found in show method', [
-            'operator_id' => $operator->id,
-            'operator_name' => $operator->name
+
+        $taxBill->load(['taxpayer', 'operator']);
+
+        // Get related transactions for this bill
+        $transactions = Transaction::where('taxpayer_id', $taxBill->taxpayer_id)
+            ->where('operator_id', $taxBill->operator_id)
+            ->where('status', 'billed')
+            ->get();
+
+        return Inertia::render('Operator/TaxBills/Show', [
+            'taxBill' => $taxBill,
+            'transactions' => $transactions,
+            'operator' => $user->operator,
         ]);
-        
-        // Ensure the tax bill belongs to this operator
-        if ($taxBill->operator_id !== $operator->id) {
-            \Log::warning('Tax bill access denied - wrong operator', [
-                'tax_bill_operator_id' => $taxBill->operator_id,
-                'user_operator_id' => $operator->id
-            ]);
-            abort(403, 'You do not have permission to view this tax bill.');
-        }
-        
-        \Log::info('Loading tax bill relationships');
-        
-        try {
-            // Load related data
-            $taxBill->load(['taxpayer', 'transactions']);
-            
-            \Log::info('Tax bill relationships loaded', [
-                'has_taxpayer' => $taxBill->taxpayer ? true : false,
-                'transactions_count' => $taxBill->transactions->count()
-            ]);
-            
-            // Get transaction statistics
-            $transactionStats = [
-                'total_count' => $taxBill->transactions->count(),
-                'total_winning_amount' => $taxBill->transactions->sum('winning_amount'),
-                'total_tax_amount' => $taxBill->transactions->sum('tax_amount'),
-                'unique_taxpayers' => $taxBill->transactions->pluck('taxpayer_id')->filter()->unique()->count(),
-                'date_range' => [
-                    'from' => $taxBill->period_start,
-                    'to' => $taxBill->period_end,
-                ]
-            ];
-            
-            // Format payment reference data if available
-            $paymentReference = null;
-            if ($taxBill->payment_reference) {
-                try {
-                    $paymentReference = json_decode($taxBill->payment_reference, true);
-                } catch (\Exception $e) {
-                    \Log::error('Error decoding payment reference', [
-                        'tax_bill_id' => $taxBill->id,
-                        'error' => $e->getMessage()
-                    ]);
-                }
-            }
-            
-            \Log::info('Rendering tax bill show page', [
-                'tax_bill_id' => $taxBill->id,
-                'has_payment_reference' => $paymentReference ? true : false
-            ]);
-            
-            return Inertia::render('Operator/TaxBills/Show', [
-                'auth' => ['user' => $user],
-                'taxBill' => $taxBill,
-                'transactions' => $taxBill->transactions,
-                'taxpayer' => $taxBill->taxpayer,
-                'stats' => $transactionStats,
-                'paymentReference' => $paymentReference
-            ]);
-        } catch (\Exception $e) {
-            \Log::error('Error in tax bill show method', [
-                'tax_bill_id' => $taxBill->id,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return redirect()->route('operator.tax-bills.index')
-                ->with('error', 'Error loading tax bill details: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Send tax bill via email.
-     */
-    public function send(TaxBill $taxBill)
-    {
-        try {
-            // Verify operator access
-            $user = Auth::user();
-            if (!$user->operator_id) {
-                return response()->json(['error' => 'Unauthorized access'], 403);
-            }
-
-            // Ensure the tax bill belongs to this operator
-            if ($taxBill->operator_id !== $user->operator_id) {
-                return response()->json(['error' => 'Unauthorized access'], 403);
-            }
-
-            // Load relationships
-            $taxBill->load(['taxpayer', 'transactions']);
-            
-            // Get operator details
-            $operator = $user->operator;
-
-            // Get transactions for this tax bill
-            $transactions = $taxBill->transactions;
-
-            // Determine recipient email
-            $recipientEmail = null;
-            $recipientName = 'Taxpayer';
-
-            if ($taxBill->taxpayer && $taxBill->taxpayer->email) {
-                // Single taxpayer bill
-                $recipientEmail = $taxBill->taxpayer->email;
-                $recipientName = $taxBill->taxpayer->first_name . ' ' . $taxBill->taxpayer->last_name;
-            } else {
-                // Consolidated bill - try to get email from transactions
-                $transactionEmails = $transactions->whereNotNull('punter_email')
-                    ->pluck('punter_email')
-                    ->unique()
-                    ->filter();
-
-                if ($transactionEmails->count() === 1) {
-                    $recipientEmail = $transactionEmails->first();
-                    $recipientName = $transactions->whereNotNull('punter_full_name')->first()->punter_full_name ?? 'Taxpayer';
-                }
-            }
-
-            if (!$recipientEmail) {
-                return response()->json([
-                    'error' => 'No valid email address found for this tax bill'
-                ], 400);
-            }
-
-            // Send email with PDF attachment
-            Mail::to($recipientEmail, $recipientName)
-                ->send(new TaxBillMail($taxBill, $taxBill->taxpayer, $operator, $transactions));
-
-            // Update tax bill status if it was pending
-            if ($taxBill->status === 'pending') {
-                $taxBill->update(['status' => 'sent']);
-            }
-
-            Log::info('Tax bill sent successfully', [
-                'tax_bill_id' => $taxBill->id,
-                'recipient_email' => $recipientEmail,
-                'operator_id' => $user->operator_id
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Tax bill sent successfully to ' . $recipientEmail
-            ]);
-
-        } catch (\Exception $e) {
-            Log::error('Tax bill send failed', [
-                'tax_bill_id' => $taxBill->id ?? null,
-                'operator_id' => Auth::user()->operator_id ?? null,
-                'error' => $e->getMessage()
-            ]);
-
-            return response()->json([
-                'error' => 'Failed to send tax bill: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * Download tax bill as PDF.
-     */
-    public function download(TaxBill $taxBill)
-    {
-        try {
-            Log::info('Download method called', [
-                'tax_bill_id' => $taxBill->id,
-                'bill_reference' => $taxBill->bill_reference,
-                'user_id' => Auth::id()
-            ]);
-            
-            $user = Auth::user();
-            
-            Log::info('User and tax bill details', [
-                'user_id' => $user->id ?? 'null',
-                'user_operator_id' => $user->operator_id ?? 'null',
-                'tax_bill_id' => $taxBill->id,
-                'tax_bill_operator_id' => $taxBill->operator_id,
-                'bill_reference' => $taxBill->bill_reference ?? 'null'
-            ]);
-            
-            // Temporarily disable authorization checks for debugging
-            /*
-            // Authorization check
-            if (!$user->operator_id) {
-                return response()->json(['error' => 'Unauthorized access'], 403);
-            }
-            
-            if ($taxBill->operator_id !== $user->operator_id) {
-                return response()->json(['error' => 'Unauthorized access'], 403);
-            }
-            */
-            
-            // Load relationships
-            $taxBill->load(['taxpayer', 'transactions']);
-            $operator = \App\Models\Operator::find($taxBill->operator_id);
-            $transactions = $taxBill->transactions;
-            
-            // Ensure bill reference is set
-            if (empty($taxBill->bill_reference)) {
-                $taxBill->bill_reference = $this->generateBillNumber($taxBill->operator_id);
-                $taxBill->save();
-                
-                Log::info('Generated new bill reference for tax bill', [
-                    'tax_bill_id' => $taxBill->id,
-                    'new_bill_reference' => $taxBill->bill_reference
-                ]);
-            }
-            
-            $pdf = PDF::loadView('pdf.tax-bill', [
-                'taxBill' => $taxBill,
-                'taxpayer' => $taxBill->taxpayer,
-                'operator' => $operator,
-                'transactions' => $transactions
-            ]);
-            
-            $pdf->setPaper('A4', 'portrait');
-            $filename = 'tax-bill-' . $taxBill->bill_reference . '.pdf';
-            
-            return response($pdf->output(), 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Tax bill PDF download failed', [
-                'tax_bill_id' => $taxBill->id ?? null,
-                'operator_id' => Auth::user()->operator_id ?? null,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return response()->json([
-                'error' => 'Failed to generate PDF: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * Display printable view of tax bill.
-     */
-    public function print(TaxBill $taxBill)
-    {
-        try {
-            Log::info('Print method called', [
-                'tax_bill_id' => $taxBill->id,
-                'bill_reference' => $taxBill->bill_reference,
-                'user_id' => Auth::id()
-            ]);
-            
-            $user = Auth::user();
-            
-            // Temporarily disable authorization checks for debugging
-            /*
-            // Authorization check
-            if (!$user->operator_id) {
-                return response()->json(['error' => 'Unauthorized access'], 403);
-            }
-            
-            if ($taxBill->operator_id !== $user->operator_id) {
-                return response()->json(['error' => 'Unauthorized access'], 403);
-            }
-            */
-            
-            // Load relationships
-            $taxBill->load(['taxpayer', 'transactions']);
-            $operator = \App\Models\Operator::find($taxBill->operator_id);
-            $transactions = $taxBill->transactions;
-            
-            // Ensure bill reference is set
-            if (empty($taxBill->bill_reference)) {
-                $taxBill->bill_reference = $this->generateBillNumber($taxBill->operator_id);
-                $taxBill->save();
-                
-                Log::info('Generated new bill reference for tax bill print', [
-                    'tax_bill_id' => $taxBill->id,
-                    'new_bill_reference' => $taxBill->bill_reference
-                ]);
-            }
-            
-            // Return a printable HTML view
-            return view('print.tax-bill', [
-                'taxBill' => $taxBill,
-                'taxpayer' => $taxBill->taxpayer,
-                'operator' => $operator,
-                'transactions' => $transactions
-            ]);
-            
-        } catch (\Exception $e) {
-            Log::error('Tax bill print view failed', [
-                'tax_bill_id' => $taxBill->id ?? null,
-                'operator_id' => Auth::user()->operator_id ?? null,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return response()->json([
-                'error' => 'Failed to load print view: ' . $e->getMessage()
-            ], 500);
-        }
     }
 
     /**
@@ -1138,16 +787,5 @@ class TaxBillController extends Controller
                 'message' => 'Failed to file withholding tax: ' . $e->getMessage()
             ], 422);
         }
-    }
-
-    /**
-     * Generate a unique bill number.
-     */
-    private function generateBillNumber($operatorId)
-    {
-        $prefix = 'BILL';
-        $timestamp = now()->format('YmdHis');
-        $random = rand(1000, 9999);
-        return "{$prefix}-{$operatorId}-{$timestamp}-{$random}";
     }
 }

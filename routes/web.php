@@ -105,11 +105,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{taxBill}/edit', [TaxBillController::class, 'edit'])->name('tax-bills.edit');
         Route::put('/{taxBill}', [TaxBillController::class, 'update'])->name('tax-bills.update');
         Route::get('/{taxBill}/pdf', [TaxBillController::class, 'generatePdf'])->name('tax-bills.pdf');
-        Route::get('/{taxBill}/download', [TaxBillController::class, 'download'])->name('tax-bills.download');
         Route::get('/query', [TaxBillController::class, 'query'])->name('tax-bills.query');
         Route::post('/query', [TaxBillController::class, 'getUnbilledTransactions'])->name('tax-bills.query.post');
-        Route::get('/{taxBill}/send', [TaxBillController::class, 'send'])->name('tax-bills.send');
-        Route::post('/{taxBill}/send', [TaxBillController::class, 'send'])->name('tax-bills.send.post');
     });
 
     // Tax Payer ID Management
@@ -200,77 +197,110 @@ Route::get('/debug', function () {
     return Inertia::render('Debug');
 });
 
-// Test route for PDF generation
-Route::get('/test-pdf', function () {
-    $pdf = PDF::loadView('pdf.tax-bill', [
-        'taxBill' => \App\Models\TaxBill::with(['taxpayer', 'transactions'])->first(),
-        'taxpayer' => \App\Models\TaxBill::with('taxpayer')->first()->taxpayer,
-        'operator' => \App\Models\Operator::first(),
-        'transactions' => \App\Models\TaxBill::with('transactions')->first()->transactions
-    ]);
-    
-    return $pdf->download('test-tax-bill.pdf');
-});
-
-// Public test route for PDF download
-Route::get('/public-test-pdf/{taxBill}', function (\App\Models\TaxBill $taxBill) {
-    try {
-        // Load relationships
-        $taxBill->load(['taxpayer', 'transactions']);
-        
-        // Get operator details
-        $operator = \App\Models\Operator::find($taxBill->operator_id);
-
-        // Get transactions for this tax bill
-        $transactions = $taxBill->transactions;
-        
-        // Generate PDF
-        $pdf = PDF::loadView('pdf.tax-bill', [
-            'taxBill' => $taxBill,
-            'taxpayer' => $taxBill->taxpayer,
-            'operator' => $operator,
-            'transactions' => $transactions
-        ]);
-
-        // Set PDF options
-        $pdf->setPaper('A4', 'portrait');
-        
-        // Generate filename
-        $filename = 'tax-bill-' . $taxBill->bill_number . '.pdf';
-        
-        // Return PDF download with proper headers
-        return $pdf->download($filename);
-    } catch (\Exception $e) {
+// Temporary debug route
+Route::get('/debug-auth', function () {
+    if (auth()->check()) {
+        $user = auth()->user();
         return response()->json([
-            'error' => 'Failed to generate PDF: ' . $e->getMessage()
-        ], 500);
+            'authenticated' => true,
+            'user' => $user,
+            'isOperator' => $user->isOperator(),
+            'operator' => $user->operator,
+            'role' => $user->role,
+            'operator_id' => $user->operator_id,
+        ]);
+    } else {
+        return response()->json([
+            'authenticated' => false,
+            'message' => 'User not logged in'
+        ]);
     }
 });
 
-// Test route for authentication check
-Route::get('/test-auth', function () {
+// Temporary login route for testing
+Route::get('/test-operator-login', function () {
+    $user = App\Models\User::where('email', 'bet9ja@gmail.com')->first();
+    if ($user) {
+        Auth::login($user);
+        return redirect()->route('operator.dashboard');
+    } else {
+        return response()->json(['error' => 'Operator user not found']);
+    }
+});
+
+// Test route for simplified dashboard
+Route::get('/test-dashboard', function () {
     if (!auth()->check()) {
-        return response()->json(['error' => 'Not authenticated'], 401);
+        return redirect()->route('login');
     }
     
     $user = auth()->user();
+    if (!$user->isOperator()) {
+        abort(403, 'Access denied.');
+    }
     
-    return response()->json([
-        'authenticated' => true,
-        'user_id' => $user->id,
-        'name' => $user->name,
-        'email' => $user->email,
-        'role' => $user->role,
-        'is_operator' => $user->isOperator(),
-        'operator_id' => $user->operator_id ?? null,
-        'has_operator_relation' => $user->operator()->exists(),
-        'operator_status' => $user->operator ? $user->operator->status : null
+    return Inertia::render('Operator/DashboardTest', [
+        'operator' => $user->operator,
+        'stats' => [
+            'totalTransactions' => 0,
+            'totalWinnings' => 0,
+        ],
     ]);
+});
+
+// Test route to debug CSV import
+Route::get('/test/import', function () {
+    // Path to the CSV file
+    $csvPath = base_path('transactions_test_data_new.csv');
+    
+    if (!file_exists($csvPath)) {
+        return "CSV file not found at {$csvPath}";
+    }
+    
+    $output = [];
+    $output[] = "CSV file found: {$csvPath}";
+    
+    // Read the CSV file
+    $handle = fopen($csvPath, 'r');
+    $header = fgetcsv($handle);
+    $output[] = "Headers: " . implode(', ', $header);
+    
+    // Map column indexes
+    $columnMap = array_flip($header);
+    $output[] = "Column map: " . json_encode($columnMap);
+    
+    // Process first row
+    $row = fgetcsv($handle);
+    if ($row) {
+        $output[] = "First row data: " . implode(', ', $row);
+        
+        // Extract key data
+        $operatorLicense = $row[$columnMap['operator_license']] ?? 'not found';
+        $taxpayerTaxId = $row[$columnMap['tax_id']] ?? 'not found';
+        $transactionReference = $row[$columnMap['transaction_reference']] ?? 'not found';
+        
+        $output[] = "Extracted data: operator={$operatorLicense}, tax_id={$taxpayerTaxId}, ref={$transactionReference}";
+        
+        // Check if operator exists
+        $operator = \App\Models\Operator::where('license_number', $operatorLicense)->first();
+        $output[] = "Operator found: " . ($operator ? "Yes (ID: {$operator->id}, Name: {$operator->name})" : "No");
+        
+        // Check if taxpayer exists
+        $taxpayer = \App\Models\Taxpayer::where('tax_id', $taxpayerTaxId)->first();
+        $output[] = "Taxpayer found: " . ($taxpayer ? "Yes (ID: {$taxpayer->id}, Name: {$taxpayer->first_name} {$taxpayer->last_name})" : "No");
+    } else {
+        $output[] = "No data rows found in CSV";
+    }
+    
+    fclose($handle);
+    
+    return implode("<br>", $output);
 });
 
 // Operator-specific routes
 Route::middleware(['auth', 'operator'])->group(function () {
     Route::get('/operator/dashboard', [OperatorDashboardController::class, 'index'])->name('operator.dashboard');
+    // Export dashboard data (CSV)
     Route::get('/operator/dashboard/export', [OperatorDashboardController::class, 'exportReport'])->name('operator.dashboard.export');
     
     // Taxpayers
@@ -289,9 +319,6 @@ Route::middleware(['auth', 'operator'])->group(function () {
     Route::post('/operator/tax-bills/file-withholding', [OperatorTaxBillController::class, 'fileWithholdingTax'])->name('operator.tax-bills.file-withholding');
     Route::get('/operator/tax-bills/payment-reference', [OperatorTaxBillController::class, 'paymentReference'])->name('operator.tax-bills.payment-reference');
     Route::get('/operator/tax-bills/{taxBill}', [OperatorTaxBillController::class, 'show'])->name('operator.tax-bills.show');
-    Route::get('/operator/tax-bills/{taxBill}/download', [OperatorTaxBillController::class, 'download'])->name('operator.tax-bills.download');
-    Route::get('/operator/tax-bills/{taxBill}/print', [OperatorTaxBillController::class, 'print'])->name('operator.tax-bills.print');
-    Route::post('/operator/tax-bills/{taxBill}/send', [OperatorTaxBillController::class, 'send'])->name('operator.tax-bills.send');
     
     // New Tax Bill API endpoints for the new flow
     Route::post('/operator/tax-bills/query-transactions', [OperatorTaxBillController::class, 'queryTransactions'])->name('operator.tax-bills.query-transactions');
