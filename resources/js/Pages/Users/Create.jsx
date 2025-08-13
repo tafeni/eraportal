@@ -11,7 +11,7 @@ export default function Create({ title }) {
     role: 'user',
     active: true,
     company_name: '',
-    license_number: '',
+    rc_number: '',
     company_email: '',
     contact_person: '',
     phone: '',
@@ -196,22 +196,22 @@ export default function Create({ title }) {
                       {errors.company_name && <div className="text-red-500 text-xs mt-1">{errors.company_name}</div>}
                     </div>
 
-                    {/* License Number */}
+                    {/* RC Number */}
                     <div className="sm:col-span-3">
-                      <label htmlFor="license_number" className="block text-sm font-medium text-gray-700">
-                        License Number
+                      <label htmlFor="rc_number" className="block text-sm font-medium text-gray-700">
+                        RC Number
                       </label>
                       <div className="mt-1">
                         <input
                           type="text"
-                          name="license_number"
-                          id="license_number"
-                          value={data.license_number}
-                          onChange={(e) => setData('license_number', e.target.value)}
+                          name="rc_number"
+                          id="rc_number"
+                          value={data.rc_number}
+                          onChange={(e) => setData('rc_number', e.target.value)}
                           className="shadow-sm focus:ring-primary-500 focus:border-primary-500 block w-full sm:text-sm border-gray-300 rounded-md py-2 px-3 h-10"
                         />
                       </div>
-                      {errors.license_number && <div className="text-red-500 text-xs mt-1">{errors.license_number}</div>}
+                      {errors.rc_number && <div className="text-red-500 text-xs mt-1">{errors.rc_number}</div>}
                     </div>
 
                     {/* Company Email */}

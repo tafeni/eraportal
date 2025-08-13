@@ -197,8 +197,8 @@
         <div class="bill-info">
             <div class="section">
                 <div class="section-title">Operator Information</div>
-                <p><strong>Name:</strong> {{ $operator->name }}</p>
-                <p><strong>License Number:</strong> {{ $operator->license_number }}</p>
+                <p><strong>Corporate Tax Name:</strong> {{ $operator->CoyRemitterName }}</p>
+                <p><strong>RC Number:</strong> {{ $operator->rc_number }}</p>
                 <p><strong>Phone:</strong> {{ $operator->phone }}</p>
                 <p><strong>Email:</strong> {{ $operator->email }}</p>
             </div>

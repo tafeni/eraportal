@@ -13,7 +13,7 @@ class Operator extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name',
+        'CoyRemitterName',
         'rc_number',
         'address',
         'contact_person',

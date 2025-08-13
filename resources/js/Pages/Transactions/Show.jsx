@@ -73,7 +73,7 @@ export default function Show({ transaction }) {
                   <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
                     {transaction.operator ? (
                       <Link href={route('operators.show', transaction.operator.id)} className="text-green-600 hover:text-green-900">
-                        {transaction.operator.name}
+                        {transaction.operator.CoyRemitterName}
                       </Link>
                     ) : (
                       'N/A'

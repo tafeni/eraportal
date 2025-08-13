@@ -24,7 +24,7 @@ class TaxBillController extends Controller
         if (!$user->isOperator()) {
             abort(403, 'Access denied.');
         }
-
+        
         $operator = $user->operator;
 
         $taxBills = TaxBill::with(['taxpayer', 'operator'])
@@ -711,6 +711,222 @@ class TaxBillController extends Controller
     }
 
     /**
+     * Upload and import transaction records (CSV) for the current operator.
+     * Returns a JSON summary suitable for the Create Tax Bill page flow.
+     */
+    public function uploadTransactions(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user->isOperator()) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $request->validate([
+            'csv_file' => 'required|file|mimes:csv,txt',
+        ]);
+
+        $operator = $user->operator;
+
+        $errors = [];
+        $successCount = 0;
+        $errorCount = 0;
+
+        try {
+            $file = $request->file('csv_file');
+            if ($file->getSize() == 0) {
+                return response()->json(['success' => false, 'message' => 'The uploaded CSV file is empty.'], 422);
+            }
+
+            $handle = fopen($file->getPathname(), 'r');
+            $header = fgetcsv($handle);
+            if (!$header || count($header) <= 1) {
+                return response()->json(['success' => false, 'message' => 'Invalid CSV header.'], 422);
+            }
+
+            // In operator flow, operator_license is optional; if present, it must match current operator
+            $requiredColumns = [
+                'tax_id',
+                'transaction_reference',
+                'bet_amount',
+                'winning_amount',
+                'transaction_date'
+            ];
+            $missingColumns = array_diff($requiredColumns, $header);
+            if (!empty($missingColumns)) {
+                return response()->json(['success' => false, 'message' => 'Missing required columns: ' . implode(', ', $missingColumns)], 422);
+            }
+
+            $columnMap = array_flip($header);
+            $rowNumber = 1; // header
+
+            DB::beginTransaction();
+            while (($row = fgetcsv($handle)) !== false) {
+                $rowNumber++;
+                if (empty(array_filter($row))) {
+                    continue;
+                }
+
+                // Optional: if rc_number column exists, verify it matches current operator
+                if (isset($columnMap['rc_number'])) {
+                    $csvLicense = $row[$columnMap['rc_number']] ?? null;
+                    if ($csvLicense && ($operator->rc_number ?? null) !== $csvLicense) {
+                        $errors[] = "Row {$rowNumber}: rc_number does not match current operator";
+                        $errorCount++;
+                        continue;
+                    }
+                }
+
+                // Legacy support: if operator_license column exists, verify it matches current operator
+                if (isset($columnMap['operator_license'])) {
+                    $csvLicense = $row[$columnMap['operator_license']] ?? null;
+                    if ($csvLicense && ($operator->rc_number ?? null) !== $csvLicense) {
+                        $errors[] = "Row {$rowNumber}: operator_license does not match current operator";
+                        $errorCount++;
+                        continue;
+                    }
+                }
+
+                $taxpayerTaxId = $row[$columnMap['tax_id']] ?? null;
+                $transactionReference = $row[$columnMap['transaction_reference']] ?? null;
+                $betAmount = $row[$columnMap['bet_amount']] ?? null;
+                $winningAmount = $row[$columnMap['winning_amount']] ?? null;
+                $transactionDate = $row[$columnMap['transaction_date']] ?? null;
+
+                // Optional punter details
+                $punterName = $row[$columnMap['punter_full_name']] ?? null;
+                $punterBvn = $row[$columnMap['punter_bvn']] ?? null;
+                $punterNin = $row[$columnMap['punter_nin']] ?? null;
+                $punterEmail = $row[$columnMap['punter_email']] ?? null;
+                $punterPhone = $row[$columnMap['punter_telephone']] ?? null;
+                $punterGender = $row[$columnMap['punter_gender']] ?? null;
+                $punterAddress = $row[$columnMap['punter_contact_address']] ?? null;
+
+                // Validate required row fields
+                $missingFields = [];
+                if (empty($taxpayerTaxId)) $missingFields[] = 'tax_id';
+                if (empty($transactionReference)) $missingFields[] = 'transaction_reference';
+                if (empty($betAmount)) $missingFields[] = 'bet_amount';
+                if (empty($winningAmount)) $missingFields[] = 'winning_amount';
+                if (empty($transactionDate)) $missingFields[] = 'transaction_date';
+                if (!empty($missingFields)) {
+                    $errors[] = "Row {$rowNumber}: Missing required fields: " . implode(', ', $missingFields);
+                    $errorCount++;
+                    continue;
+                }
+
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $transactionDate)) {
+                    $errors[] = "Row {$rowNumber}: Invalid date format. Expected YYYY-MM-DD, got {$transactionDate}";
+                    $errorCount++;
+                    continue;
+                }
+
+                if (!is_numeric($betAmount)) {
+                    $errors[] = "Row {$rowNumber}: Bet amount must be numeric";
+                    $errorCount++;
+                    continue;
+                }
+                if (!is_numeric($winningAmount)) {
+                    $errors[] = "Row {$rowNumber}: Winning amount must be numeric";
+                    $errorCount++;
+                    continue;
+                }
+
+                // Find or create taxpayer by tax_id
+                try {
+                    $nameParts = explode(' ', (string) $punterName, 2);
+                    $firstName = $nameParts[0] ?? 'Unknown';
+                    $lastName = $nameParts[1] ?? '';
+                    $currentDate = now();
+
+                    $taxpayer = Taxpayer::firstOrCreate(
+                        ['tax_id' => $taxpayerTaxId],
+                        [
+                            'first_name' => $firstName,
+                            'last_name' => $lastName,
+                            'email' => $punterEmail,
+                            'phone' => $punterPhone,
+                            'status' => 'active',
+                            'registration_date' => $currentDate,
+                        ]
+                    );
+
+                    // Ensure association between operator and taxpayer
+                    if (!$operator->taxpayers()->where('taxpayer_id', $taxpayer->id)->exists()) {
+                        $operator->taxpayers()->attach($taxpayer->id);
+                    }
+                } catch (\Exception $e) {
+                    $errors[] = "Row {$rowNumber}: Error creating taxpayer: " . $e->getMessage();
+                    $errorCount++;
+                    continue;
+                }
+
+                // Create transaction for this operator and taxpayer
+                try {
+                    // Skip duplicates by transaction_reference for this operator
+                    $exists = Transaction::where('operator_id', $operator->id)
+                        ->where('transaction_reference', $transactionReference)
+                        ->exists();
+                    if ($exists) {
+                        $errors[] = "Row {$rowNumber}: Duplicate transaction_reference: {$transactionReference}";
+                        $errorCount++;
+                        continue;
+                    }
+
+                    $taxAmount = $winningAmount * 0.05;
+                    $transaction = new Transaction([
+                        'transaction_reference' => $transactionReference,
+                        'bet_amount' => $betAmount,
+                        'winning_amount' => $winningAmount,
+                        'tax_amount' => $taxAmount,
+                        'transaction_date' => $transactionDate,
+                        'status' => 'pending',
+                        'punter_full_name' => $punterName,
+                        'punter_bvn' => $punterBvn,
+                        'punter_nin' => $punterNin,
+                        'punter_email' => $punterEmail,
+                        'punter_telephone' => $punterPhone,
+                        'punter_gender' => $punterGender,
+                        'punter_contact_address' => $punterAddress,
+                    ]);
+                    $transaction->operator()->associate($operator);
+                    $transaction->taxpayer()->associate($taxpayer);
+                    $transaction->save();
+                    $successCount++;
+                } catch (\Exception $e) {
+                    $errors[] = "Row {$rowNumber}: Error creating transaction: " . $e->getMessage();
+                    $errorCount++;
+                    continue;
+                }
+            }
+
+            fclose($handle);
+
+            if ($successCount > 0) {
+                DB::commit();
+            } else {
+                DB::rollBack();
+            }
+
+            return response()->json([
+                'success' => $successCount > 0,
+                'imported' => $successCount,
+                'errors' => $errors,
+                'error_count' => $errorCount,
+                'message' => $successCount > 0
+                    ? ("Imported {$successCount} transactions" . ($errorCount ? ", with {$errorCount} errors" : ''))
+                    : 'Import failed. No transactions were imported.',
+            ], $successCount > 0 ? 200 : 422);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Unexpected error during import: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * File withholding tax for winners within timeframe.
      */
     public function fileWithholdingTax(Request $request)
@@ -787,5 +1003,60 @@ class TaxBillController extends Controller
                 'message' => 'Failed to file withholding tax: ' . $e->getMessage()
             ], 422);
         }
+    }
+
+    /**
+     * Download a CSV sample/template for transaction import.
+     */
+    public function downloadSampleCsv(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user || !$user->isOperator()) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+        ];
+
+        $filename = 'transactions_template.csv';
+        $columns = [
+            'tax_id',
+            'transaction_reference',
+            'bet_amount',
+            'winning_amount',
+            'transaction_date',
+            // Optional columns below
+            'rc_number',
+            'punter_full_name',
+            'punter_bvn',
+            'punter_nin',
+            'punter_email',
+            'punter_telephone',
+            'punter_gender',
+            'punter_contact_address',
+        ];
+
+        $sampleRows = [
+            [
+                'TAX001', 'REF-0001', '1000', '5000', date('Y-m-d'),
+                $user->operator->rc_number ?? '', 'John Doe', '12345678901', '12345678901', 'john@example.com', '08031234567', 'male', '123 Example St, Lagos'
+            ],
+            [
+                'TAX002', 'REF-0002', '2000', '0', date('Y-m-d'),
+                $user->operator->rc_number ?? '', 'Jane Doe', '', '', 'jane@example.com', '08039876543', 'female', '456 Another Rd, Lagos'
+            ],
+        ];
+
+        return response()->streamDownload(function () use ($columns, $sampleRows) {
+            $handle = fopen('php://output', 'w');
+            // Write header
+            fputcsv($handle, $columns);
+            // Write sample rows
+            foreach ($sampleRows as $row) {
+                fputcsv($handle, $row);
+            }
+            fclose($handle);
+        }, $filename, $headers);
     }
 }

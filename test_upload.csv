@@ -1,0 +1,4 @@
+tax_id,transaction_reference,bet_amount,winning_amount,transaction_date,rc_number,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address
+TAX001,REF-TEST-001,1000,5000,2025-01-15,BET001,John Test Doe,12345678901,12345678901,john.test@example.com,08031234567,male,123 Test Street Lagos
+TAX002,REF-TEST-002,2000,0,2025-01-16,BET001,Jane Test Smith,98765432109,98765432109,jane.test@example.com,08039876543,female,456 Test Avenue Lagos
+TAX003,REF-TEST-003,1500,3000,2025-01-17,BET001,Mike Test Johnson,,11122334455,mike.test@example.com,08012345678,male,789 Test Road Lagos

@@ -1,4 +1,4 @@
-operator_license,tax_id,transaction_reference,bet_amount,winning_amount,transaction_date
+rc_number,tax_id,transaction_reference,bet_amount,winning_amount,transaction_date
 LIC001,TAX001,TXN001,1000,5000,2025-06-14
 LIC002,TAX002,TXN002,1000,5000,2025-06-15
 LIC003,TAX003,TXN003,1000,5000,2025-06-16

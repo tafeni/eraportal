@@ -47,7 +47,7 @@ export default function Dashboard({
                             Operator Dashboard
                         </h2>
                         <p className="text-sm text-gray-600 mt-1">
-                            Welcome back, {operator.name} ({operator.license_number})
+                            Welcome back, {operator.CoyRemitterName} ({operator.rc_number})
                         </p>
                     </div>
                     <Select value={selectedPeriod} onValueChange={handlePeriodChange}>

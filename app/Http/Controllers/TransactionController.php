@@ -93,7 +93,7 @@ class TransactionController extends Controller
     public function storeApi(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'operator_license' => 'required|string|exists:operators,rc_number',
+            'rc_number' => 'required|string|exists:operators,rc_number',
             'taxpayer_tax_id' => 'required|string',
             'stake_amount' => 'required|numeric|min:0',
             'winning_amount' => 'required|numeric|min:0',
@@ -114,7 +114,7 @@ class TransactionController extends Controller
         $validated = $validator->validated();
 
         // Find operator
-        $operator = Operator::where('rc_number', $validated['operator_license'])->first();
+        $operator = Operator::where('rc_number', $validated['rc_number'])->first();
         if (!$operator) {
             return response()->json(['error' => 'Operator not found'], 404);
         }
@@ -225,7 +225,7 @@ class TransactionController extends Controller
             
             // Define required columns
             $requiredColumns = [
-                'operator_license',
+                'rc_number',
                 'tax_id',
                 'transaction_reference',
                 'bet_amount',
@@ -257,7 +257,7 @@ class TransactionController extends Controller
                 }
                 
                 // Extract data from the row
-                $operatorLicense = $row[$columnMap['operator_license']] ?? null;
+                $operatorLicense = $row[$columnMap['rc_number']] ?? null;
                 $taxpayerTaxId = $row[$columnMap['tax_id']] ?? null;
                 $transactionReference = $row[$columnMap['transaction_reference']] ?? null;
                 $betAmount = $row[$columnMap['bet_amount']] ?? null;
@@ -277,7 +277,7 @@ class TransactionController extends Controller
                 
                 // Validate required fields
                 $missingFields = [];
-                if (empty($operatorLicense)) $missingFields[] = 'operator_license';
+                if (empty($operatorLicense)) $missingFields[] = 'rc_number';
                 if (empty($taxpayerTaxId)) $missingFields[] = 'tax_id';
                 if (empty($transactionReference)) $missingFields[] = 'transaction_reference';
                 if (empty($betAmount)) $missingFields[] = 'bet_amount';
@@ -299,12 +299,12 @@ class TransactionController extends Controller
                     continue;
                 }
                 
-                // Find operator by license number
+                // Find operator by RC number
                 $operator = Operator::where('rc_number', $operatorLicense)->first();
-                \Log::info("Checking operator license: {$operatorLicense}, Found: " . ($operator ? 'Yes' : 'No'));
+                \Log::info("Checking operator RC number: {$operatorLicense}, Found: " . ($operator ? 'Yes' : 'No'));
                 
                 if (!$operator) {
-                    $errors[] = "Row {$rowNumber}: Operator with license {$operatorLicense} not found";
+                    $errors[] = "Row {$rowNumber}: Operator with RC number {$operatorLicense} not found";
                     $specificErrors['invalid_operator'][] = "Row {$rowNumber}: {$operatorLicense}";
                     $errorCount++;
                     continue;
@@ -465,7 +465,7 @@ class TransactionController extends Controller
             }, $specificErrors['invalid_operator']);
             $licenses = array_unique(array_filter($licenses));
             
-            $summary[] = "Invalid operator licenses in " . count($specificErrors['invalid_operator']) . " rows: " . implode(', ', $licenses);
+            $summary[] = "Invalid operator RC numbers in " . count($specificErrors['invalid_operator']) . " rows: " . implode(', ', $licenses);
         }
         
         if (!empty($specificErrors['non_numeric'])) {

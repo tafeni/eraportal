@@ -4,7 +4,7 @@ import MainLayout from '@/Layouts/MainLayout';
 
 export default function Create() {
   const { data, setData, post, processing, errors, reset } = useForm({
-    name: '',
+    CoyRemitterName: '',
     rc_number: '',
     address: '',
     contact_person: '',
@@ -40,22 +40,22 @@ export default function Create() {
           <div className="bg-white shadow overflow-hidden rounded-md">
             <form onSubmit={handleSubmit} className="p-6">
               <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
-                {/* Operator Name */}
+                {/* Corporate Tax Name */}
                 <div className="sm:col-span-3">
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-                    Operator Name
+                  <label htmlFor="CoyRemitterName" className="block text-sm font-medium text-gray-700">
+                    Corporate Tax Name
                   </label>
                   <div className="mt-1">
                     <input
                       type="text"
-                      name="name"
-                      id="name"
-                      value={data.name}
-                      onChange={(e) => setData('name', e.target.value)}
+                      name="CoyRemitterName"
+                      id="CoyRemitterName"
+                      value={data.CoyRemitterName}
+                      onChange={(e) => setData('CoyRemitterName', e.target.value)}
                       className="shadow-sm focus:ring-green-500 focus:border-green-500 block w-full sm:text-sm border-gray-300 rounded-md"
                     />
                   </div>
-                  {errors.name && <div className="text-red-500 text-xs mt-1">{errors.name}</div>}
+                  {errors.CoyRemitterName && <div className="text-red-500 text-xs mt-1">{errors.CoyRemitterName}</div>}
                 </div>
 
                 {/* RC Number */}

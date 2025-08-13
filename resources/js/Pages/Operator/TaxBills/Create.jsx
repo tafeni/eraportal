@@ -26,6 +26,9 @@ export default function CreateTaxBill({ auth, operator }) {
     const [error, setError] = useState(null);
     const [selectedTaxpayers, setSelectedTaxpayers] = useState({});
     const [selectAll, setSelectAll] = useState(false);
+    const [uploadFile, setUploadFile] = useState(null);
+    const [isUploading, setIsUploading] = useState(false);
+    const [uploadMessage, setUploadMessage] = useState('');
     
     // Set default date range (last 30 days)
     React.useEffect(() => {
@@ -80,6 +83,48 @@ export default function CreateTaxBill({ auth, operator }) {
             console.error('Error querying transactions:', err);
             setError(err.response?.data?.message || 'Failed to query transactions. Please try again.');
             setIsLoading(false);
+        });
+    };
+
+    // Handle CSV upload
+    const handleUploadTransactions = () => {
+        if (!uploadFile) {
+            setError('Please select a CSV file to upload');
+            return;
+        }
+        setIsUploading(true);
+        setError(null);
+        setUploadMessage('');
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        const formData = new FormData();
+        formData.append('csv_file', uploadFile);
+
+        axios.post(route('operator.tax-bills.upload-transactions'), formData, {
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Content-Type': 'multipart/form-data',
+                'Accept': 'application/json'
+            }
+        })
+        .then(response => {
+            setUploadMessage(response.data?.message || 'Upload completed successfully');
+            setIsUploading(false);
+            // Auto refresh query for current date range
+            handleQueryTransactions();
+        })
+        .catch(err => {
+            console.error('Error uploading CSV:', err);
+            const res = err.response?.data;
+            let msg = res?.message || 'Failed to upload CSV. Please check the file and try again.';
+            if (res?.errors && Array.isArray(res.errors) && res.errors.length) {
+                msg += `\nDetails: \n- ${res.errors.slice(0,5).join('\n- ')}`;
+                if (res.error_count && res.error_count > 5) {
+                    msg += `\n...and ${res.error_count - 5} more errors.`;
+                }
+            }
+            setError(msg);
+            setIsUploading(false);
         });
     };
 
@@ -235,11 +280,59 @@ export default function CreateTaxBill({ auth, operator }) {
                                 <span>Query Transactions</span>
                             </CardTitle>
                             <CardDescription>
-                                Select a date range to query unbilled transactions
+                                Upload a CSV and/or select a date range to query unbilled transactions
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-6">
+                                {/* Upload CSV */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                                    <div className="md:col-span-2 space-y-2">
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Upload Transactions (CSV)
+                                        </label>
+                                        <Input
+                                            type="file"
+                                            accept=".csv,text/csv"
+                                            onChange={(e) => setUploadFile(e.target.files[0])}
+                                        />
+                                        <p className="text-xs text-gray-500">Expected date format: YYYY-MM-DD. Columns: rc_number, tax_id, transaction_reference, bet_amount, winning_amount, transaction_date. Optional punter details supported.</p>
+                                    </div>
+                                    <div className="flex md:justify-end space-x-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                // Trigger browser download of CSV template
+                                                window.location.href = route('operator.tax-bills.download-template');
+                                            }}
+                                            className="w-full md:w-auto"
+                                        >
+                                            Download CSV Template
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            onClick={handleUploadTransactions}
+                                            disabled={isUploading || !uploadFile}
+                                            className="bg-green-600 hover:bg-green-700 w-full md:w-auto"
+                                        >
+                                            {isUploading ? (
+                                                <>
+                                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                                    Uploading...
+                                                </>
+                                            ) : (
+                                                <>Upload CSV</>
+                                            )}
+                                        </Button>
+                                    </div>
+                                </div>
+                                {uploadMessage && (
+                                    <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
+                                        {uploadMessage}
+                                    </div>
+                                )}
+
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <label className="block text-sm font-medium text-gray-700">

@@ -81,7 +81,7 @@ export default function TransactionsIndex({
                             My Transactions
                         </h2>
                         <p className="text-sm text-gray-600 mt-1">
-                            Manage winning transactions for {operator.name}
+                            Manage winning transactions for {operator.CoyRemitterName}
                         </p>
                     </div>
                     <div className="flex space-x-2">

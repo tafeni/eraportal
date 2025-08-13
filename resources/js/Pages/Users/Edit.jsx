@@ -14,7 +14,7 @@ export default function Edit({ title, user, operatorData }) {
     active: user.active,
     // Operator fields
     company_name: operatorData ? operatorData.name : '',
-    license_number: operatorData ? operatorData.license_number : '',
+    rc_number: operatorData ? operatorData.rc_number : '',
     company_email: operatorData ? operatorData.email : '',
     contact_person: operatorData ? operatorData.contact_person : '',
     phone: operatorData ? operatorData.phone : '',
@@ -259,10 +259,10 @@ export default function Edit({ title, user, operatorData }) {
                           {errors.company_name && <div className="text-red-500 text-xs mt-1">{errors.company_name}</div>}
                         </div>
 
-                        {/* License Number */}
+                        {/* RC Number */}
                         <div className="sm:col-span-3">
-                          <label htmlFor="license_number" className="block text-sm font-medium text-gray-700">
-                            License Number
+                          <label htmlFor="rc_number" className="block text-sm font-medium text-gray-700">
+                            RC Number
                           </label>
                           <div className="mt-1 relative rounded-md shadow-sm">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -270,14 +270,14 @@ export default function Edit({ title, user, operatorData }) {
                             </div>
                             <input
                               type="text"
-                              name="license_number"
-                              id="license_number"
-                              value={data.license_number}
-                              onChange={(e) => setData('license_number', e.target.value)}
+                              name="rc_number"
+                              id="rc_number"
+                              value={data.rc_number}
+                              onChange={(e) => setData('rc_number', e.target.value)}
                               className="pl-10 shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md py-2 px-3 h-10"
                             />
                           </div>
-                          {errors.license_number && <div className="text-red-500 text-xs mt-1">{errors.license_number}</div>}
+                          {errors.rc_number && <div className="text-red-500 text-xs mt-1">{errors.rc_number}</div>}
                         </div>
 
                         {/* Company Email */}

@@ -67,7 +67,7 @@ export default function Show({ auth, user, operator }) {
                                         {user.name}
                                     </h1>
                                     <p className="text-blue-100 text-lg">
-                                        {operator?.name || 'Operator Account'}
+                                        {operator?.CoyRemitterName || 'Operator Account'}
                                     </p>
                                     <div className="flex items-center mt-2 space-x-4">
                                         <Badge className="bg-white/20 text-white border-white/30 hover:bg-white/30">
@@ -170,7 +170,7 @@ export default function Show({ auth, user, operator }) {
                                                     <div className="p-2 bg-blue-50 rounded-lg">
                                                         <Building className="h-4 w-4 text-blue-600" />
                                                     </div>
-                                                    <p className="text-lg font-medium text-gray-900">{operator.name}</p>
+                                                    <p className="text-lg font-medium text-gray-900">{operator.CoyRemitterName}</p>
                                                 </div>
                                             </div>
                                             <div className="space-y-2">

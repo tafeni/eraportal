@@ -164,7 +164,7 @@ export default function Show({ title, user, operatorData }) {
                       </div>
                       <div className="ml-4">
                         <h4 className="text-sm font-medium text-gray-500">License Number</h4>
-                        <p className="mt-1 text-sm text-gray-900">{operatorData.license_number}</p>
+                        <p className="mt-1 text-sm text-gray-900">{operatorData.rc_number}</p>
                       </div>
                     </div>
 

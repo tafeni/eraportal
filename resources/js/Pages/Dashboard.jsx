@@ -142,7 +142,7 @@ const Dashboard = ({ stats, recentTransactions, topOperators, monthlyCollection 
                             {operator.name}
                           </p>
                           <p className="text-sm text-gray-500 truncate">
-                            {operator.license_number}
+                            {operator.rc_number}
                           </p>
                         </div>
                         <div>

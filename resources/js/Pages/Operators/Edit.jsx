@@ -4,7 +4,7 @@ import MainLayout from '@/Layouts/MainLayout';
 
 export default function Edit({ operator }) {
   const { data, setData, put, processing, errors, reset } = useForm({
-    name: operator.name || '',
+    name: operator.CoyRemitterName || '',
     rc_number: operator.rc_number || '',
     address: operator.address || '',
     contact_person: operator.contact_person || '',
@@ -21,12 +21,12 @@ export default function Edit({ operator }) {
 
   return (
     <MainLayout>
-      <Head title={`Edit Operator: ${operator.name}`} />
+      <Head title={`Edit Operator: ${operator.CoyRemitterName}`} />
 
       <div className="py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-semibold text-gray-900">Edit Operator: {operator.name}</h1>
+            <h1 className="text-2xl font-semibold text-gray-900">Edit Operator: {operator.CoyRemitterName}</h1>
             <div className="flex space-x-2">
               <Link
                 href={route('operators.show', operator.id)}
@@ -49,7 +49,7 @@ export default function Edit({ operator }) {
                 {/* Operator Name */}
                 <div className="sm:col-span-3">
                   <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-                    Operator Name
+                    Corporate Tax Name
                   </label>
                   <div className="mt-1">
                     <input

@@ -170,7 +170,7 @@ export default function TaxBillsIndex({
                                 My Tax Bills
                             </h2>
                             <p className="text-sm text-gray-600 mt-1">
-                                Manage tax bills and withholding tax for {safeOperator.name}
+                                Manage tax bills and withholding tax for {safeOperator.CoyRemitterName}
                             </p>
                         </div>
                         <div className="flex space-x-2">

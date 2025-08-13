@@ -10,7 +10,7 @@ The transaction import functionality has been comprehensively updated to work wi
 
 #### **TransactionController.php Import Method**
 - **Enhanced CSV Mapping**: Added support for all new punter detail columns
-- **Backwards Compatibility**: Required fields remain the same (operator_license, tax_id, transaction_reference, bet_amount, winning_amount, transaction_date)
+- **Backwards Compatibility**: Required fields remain the same (rc_number, tax_id, transaction_reference, bet_amount, winning_amount, transaction_date)
 - **Optional Punter Fields**: All punter detail columns are optional in CSV imports
 - **Improved Validation**: Added validation rules for all new punter detail fields
 - **Better Error Handling**: Enhanced error reporting with row numbers and field-specific validation
@@ -24,7 +24,7 @@ The transaction import functionality has been comprehensively updated to work wi
 
 #### **Updated Sample CSV (`sample_transactions.csv`)**
 ```csv
-operator_license,tax_id,transaction_reference,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address,bet_amount,winning_amount,transaction_date
+rc_number,tax_id,transaction_reference,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address,bet_amount,winning_amount,transaction_date
 LIC001,TAX001,TXN001,John Doe,12345678901,12345678901,john.doe@email.com,08012345678,male,"123 Main Street Lagos",1000,5000,2024-01-15
 ```
 
@@ -86,13 +86,13 @@ LIC001,TAX001,TXN001,John Doe,12345678901,12345678901,john.doe@email.com,0801234
 
 ### **Minimal Import (Backwards Compatible)**
 ```csv
-operator_license,tax_id,transaction_reference,bet_amount,winning_amount,transaction_date
+rc_number,tax_id,transaction_reference,bet_amount,winning_amount,transaction_date
 LIC001,TAX001,TXN001,1000,5000,2024-01-15
 ```
 
 ### **Complete Import (With Punter Details)**
 ```csv
-operator_license,tax_id,transaction_reference,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address,bet_amount,winning_amount,transaction_date
+rc_number,tax_id,transaction_reference,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address,bet_amount,winning_amount,transaction_date
 LIC001,TAX001,TXN001,John Doe,12345678901,12345678901,john.doe@email.com,08012345678,male,"123 Main Street Lagos",1000,5000,2024-01-15
 ```
 

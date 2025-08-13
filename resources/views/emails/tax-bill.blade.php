@@ -130,8 +130,8 @@
         </div>
 
         <h3>Operator Information</h3>
-        <p><strong>{{ $operator->name }}</strong><br>
-        License: {{ $operator->license_number }}<br>
+        <p><strong>{{ $operator->CoyRemitterName }}</strong><br>
+        RC Number: {{ $operator->rc_number }}<br>
         @if($operator->email)
         Email: {{ $operator->email }}<br>
         @endif

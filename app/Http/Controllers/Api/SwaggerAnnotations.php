@@ -205,7 +205,7 @@ class SwaggerAnnotations
      *                         type="object",
      *                         @OA\Property(property="id", type="integer", example=1),
      *                         @OA\Property(property="transaction_reference", type="string", example="TXN123456"),
-     *                         @OA\Property(property="operator_name", type="string", example="BetKing"),
+     *                         @OA\Property(property="corporate_tax_name", type="string", example="BetKing"),
      *                         @OA\Property(property="punter_full_name", type="string", example="John Doe"),
      *                         @OA\Property(property="punter_email", type="string", example="john.doe@email.com"),
      *                         @OA\Property(property="punter_telephone", type="string", example="08012345678"),

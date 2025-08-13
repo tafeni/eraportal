@@ -91,7 +91,7 @@ class ProfileController extends Controller
         
         // Update operator data
         $operator = $user->operator;
-        $operator->name = $validated['company_name'];
+        $operator->CoyRemitterName = $validated['company_name'];
         $operator->rc_number = $validated['rc_number'];
         $operator->email = $validated['company_email'];
         $operator->contact_person = $validated['contact_person'];

@@ -32,7 +32,7 @@ class TaxBillController extends Controller
                 ->when($request->search, function ($query, $search) {
                     $query->where('bill_reference', 'like', "%{$search}%")
                         ->orWhereHas('operator', function ($q) use ($search) {
-                            $q->where('name', 'like', "%{$search}%");
+                            $q->where('CoyRemitterName', 'like', "%{$search}%");
                         });
                 })
                 ->when($request->status, function ($query, $status) {
@@ -45,7 +45,7 @@ class TaxBillController extends Controller
                 ->paginate(10)
                 ->withQueryString();
 
-            $operators = Operator::select('id', 'name')->orderBy('name')->get();
+            $operators = Operator::select('id', 'CoyRemitterName')->orderBy('CoyRemitterName')->get();
 
             return Inertia::render('TaxBills/Index', [
                 'taxBills' => $taxBills,
@@ -68,7 +68,7 @@ class TaxBillController extends Controller
      */
     public function create()
     {
-        $operators = Operator::select('id', 'name')->orderBy('name')->get();
+        $operators = Operator::select('id', 'CoyRemitterName')->orderBy('CoyRemitterName')->get();
         
         return Inertia::render('TaxBills/Create', [
             'operators' => $operators,
@@ -176,7 +176,7 @@ class TaxBillController extends Controller
      */
     public function query()
     {
-        $operators = Operator::select('id', 'name')->orderBy('name')->get();
+        $operators = Operator::select('id', 'CoyRemitterName')->orderBy('CoyRemitterName')->get();
         
         return Inertia::render('TaxBills/Query', [
             'operators' => $operators,

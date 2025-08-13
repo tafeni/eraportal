@@ -56,7 +56,7 @@ try {
         }
         
         // Extract data from the row
-        $operatorLicense = $row[$columnMap['operator_license']] ?? null;
+        $operatorLicense = $row[$columnMap['rc_number']] ?? ($row[$columnMap['operator_license']] ?? null);
         $taxpayerTaxId = $row[$columnMap['tax_id']] ?? null;
         $transactionReference = $row[$columnMap['transaction_reference']] ?? null;
         $betAmount = $row[$columnMap['bet_amount']] ?? null;
@@ -77,10 +77,10 @@ try {
         echo "Transaction Reference: {$transactionReference}\n";
         echo "Punter Name: {$punterName}\n";
         
-        // Find operator by license number
-        $operator = Operator::where('license_number', $operatorLicense)->first();
+        // Find operator by RC number
+        $operator = Operator::where('rc_number', $operatorLicense)->first();
         if (!$operator) {
-            echo "ERROR: Operator with license {$operatorLicense} not found!\n";
+            echo "ERROR: Operator with RC number {$operatorLicense} not found!\n";
             $errorCount++;
             continue;
         }

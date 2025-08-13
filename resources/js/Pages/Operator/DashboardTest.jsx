@@ -24,7 +24,7 @@ export default function DashboardTest({ auth, operator, stats }) {
                                 <div className="mb-4">
                                     <h4 className="font-medium">Operator Info:</h4>
                                     <p>Name: {operator.name}</p>
-                                    <p>License: {operator.license_number}</p>
+                                    <p>RC Number: {operator.rc_number}</p>
                                     <p>Status: {operator.status}</p>
                                 </div>
                             )}

@@ -251,12 +251,12 @@
                 <div class="section-title">Operator Information</div>
                 <div class="bill-info-grid">
                     <div class="bill-info-item">
-                        <span class="info-label">Name:</span>
-                        <span class="info-value">{{ $operator->name }}</span>
+                        <span class="info-label">Corporate Tax Name:</span>
+                        <span class="info-value">{{ $operator->CoyRemitterName }}</span>
                     </div>
                     <div class="bill-info-item">
-                        <span class="info-label">License Number:</span>
-                        <span class="info-value">{{ $operator->license_number }}</span>
+                        <span class="info-label">RC Number:</span>
+                        <span class="info-value">{{ $operator->rc_number }}</span>
                     </div>
                     <div class="bill-info-item">
                         <span class="info-label">Phone:</span>

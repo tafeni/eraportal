@@ -5,12 +5,12 @@ import MainLayout from '@/Layouts/MainLayout';
 export default function Show({ operator, stats }) {
   return (
     <MainLayout>
-      <Head title={`Operator: ${operator.name}`} />
+      <Head title={`Operator: ${operator.CoyRemitterName}`} />
 
       <div className="py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-semibold text-gray-900">{operator.name}</h1>
+            <h1 className="text-2xl font-semibold text-gray-900">{operator.CoyRemitterName}</h1>
             <div className="flex space-x-2">
               <Link
                 href={route('operators.edit', operator.id)}

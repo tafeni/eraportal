@@ -275,14 +275,14 @@ Route::get('/test/import', function () {
         $output[] = "First row data: " . implode(', ', $row);
         
         // Extract key data
-        $operatorLicense = $row[$columnMap['operator_license']] ?? 'not found';
+        $operatorLicense = $row[$columnMap['rc_number']] ?? ($row[$columnMap['operator_license']] ?? 'not found');
         $taxpayerTaxId = $row[$columnMap['tax_id']] ?? 'not found';
         $transactionReference = $row[$columnMap['transaction_reference']] ?? 'not found';
         
         $output[] = "Extracted data: operator={$operatorLicense}, tax_id={$taxpayerTaxId}, ref={$transactionReference}";
         
         // Check if operator exists
-        $operator = \App\Models\Operator::where('license_number', $operatorLicense)->first();
+        $operator = \App\Models\Operator::where('rc_number', $operatorLicense)->first();
         $output[] = "Operator found: " . ($operator ? "Yes (ID: {$operator->id}, Name: {$operator->name})" : "No");
         
         // Check if taxpayer exists
@@ -316,6 +316,10 @@ Route::middleware(['auth', 'operator'])->group(function () {
     Route::get('/operator/tax-bills', [OperatorTaxBillController::class, 'index'])->name('operator.tax-bills.index');
     Route::get('/operator/tax-bills/create', [OperatorTaxBillController::class, 'create'])->name('operator.tax-bills.create');
     Route::post('/operator/tax-bills', [OperatorTaxBillController::class, 'store'])->name('operator.tax-bills.store');
+    // Upload transaction records for billing (CSV)
+    Route::post('/operator/tax-bills/upload-transactions', [OperatorTaxBillController::class, 'uploadTransactions'])->name('operator.tax-bills.upload-transactions');
+    // Download CSV template for transaction import
+    Route::get('/operator/tax-bills/download-template', [OperatorTaxBillController::class, 'downloadSampleCsv'])->name('operator.tax-bills.download-template');
     Route::post('/operator/tax-bills/file-withholding', [OperatorTaxBillController::class, 'fileWithholdingTax'])->name('operator.tax-bills.file-withholding');
     Route::get('/operator/tax-bills/payment-reference', [OperatorTaxBillController::class, 'paymentReference'])->name('operator.tax-bills.payment-reference');
     Route::get('/operator/tax-bills/{taxBill}', [OperatorTaxBillController::class, 'show'])->name('operator.tax-bills.show');

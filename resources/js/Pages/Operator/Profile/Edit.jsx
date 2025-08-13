@@ -10,7 +10,7 @@ export default function Edit({ auth, user, operator }) {
     const { data, setData, put, processing, errors } = useForm({
         name: user?.name || '',
         email: user?.email || '',
-        company_name: operator?.name || '',
+        company_name: operator?.CoyRemitterName || '',
         rc_number: operator?.rc_number || '',
         company_email: operator?.email || '',
         contact_person: operator?.contact_person || '',
@@ -138,7 +138,7 @@ export default function Edit({ auth, user, operator }) {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
                                         <label htmlFor="company_name" className="block text-sm font-medium text-gray-700 mb-2">
-                                            Company Name
+                                            Corporate Tax Name
                                         </label>
                                         <div className="relative">
                                             <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />

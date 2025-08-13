@@ -1,4 +1,4 @@
-operator_license,tax_id,transaction_reference,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address,bet_amount,winning_amount,transaction_date
+rc_number,tax_id,transaction_reference,punter_full_name,punter_bvn,punter_nin,punter_email,punter_telephone,punter_gender,punter_contact_address,bet_amount,winning_amount,transaction_date
 LIC001,TAX001,TEST001,Alice Johnson,11111111111,22222222222,alice.johnson@email.com,08011111111,female,"12 Ikoyi Street Lagos",500,2500,2024-01-20
 LIC002,TAX002,TEST002,Bob Smith,33333333333,44444444444,bob.smith@email.com,08022222222,male,"34 Victoria Island Abuja",1000,5000,2024-01-21
 LIC001,TAX003,TEST003,Carol White,55555555555,66666666666,carol.white@email.com,08033333333,female,"56 Independence Ave Port Harcourt",1500,7500,2024-01-22

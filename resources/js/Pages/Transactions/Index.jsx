@@ -133,7 +133,7 @@ export default function Index({ transactions, operators, filters }) {
                             Upload a CSV file with transactions. The file must have the following columns:
                           </p>
                           <ul className="list-disc pl-5 text-sm text-gray-500 mt-2">
-                            <li>operator_license (required)</li>
+                            <li>rc_number (required)</li>
                             <li>tax_id (required)</li>
                             <li>transaction_reference (required)</li>
                             <li>bet_amount (required)</li>
@@ -207,7 +207,7 @@ export default function Index({ transactions, operators, filters }) {
                             <h5 className="text-sm font-medium text-red-700">Common CSV Import Issues:</h5>
                             <ul className="list-disc pl-5 text-sm text-red-600 mt-1">
                               <li>Date format should be YYYY-MM-DD (e.g., 2025-06-22)</li>
-                              <li>Operator license must exist in the system (e.g., LIC001 to LIC010)</li>
+                              <li>Operator RC Number must exist in the system (e.g., RC001 to RC010)</li>
                               <li>All required columns must be present and have values</li>
                               <li>Numeric fields (bet_amount, winning_amount) must contain valid numbers</li>
                             </ul>

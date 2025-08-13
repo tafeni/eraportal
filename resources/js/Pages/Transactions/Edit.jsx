@@ -118,7 +118,7 @@ export default function Edit({ transaction, operators, taxpayers }) {
                         <option value="">Select an operator</option>
                         {operators.map((operator) => (
                           <option key={operator.id} value={operator.id}>
-                            {operator.name}
+                            {operator.CoyRemitterName}
                           </option>
                         ))}
                       </select>
