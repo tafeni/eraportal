@@ -2,20 +2,33 @@ import React from 'react';
 import { Head } from '@inertiajs/react';
 import MainLayout from '../Layouts/MainLayout';
 
-const StatCard = ({ title, value, icon, color }) => (
-  <div className="bg-white overflow-hidden shadow rounded-lg">
-    <div className="p-5">
+// Import icons from Lucide React for consistent styling
+import { 
+  DollarSign, 
+  Building, 
+  Users, 
+  CheckCircle, 
+  TrendingUp, 
+  Calendar, 
+  BarChart2, 
+  Activity 
+} from 'lucide-react';
+
+// Enhanced StatCard with gradient background and better styling
+const StatCard = ({ title, value, icon, color, secondaryColor }) => (
+  <div className="bg-white overflow-hidden shadow-lg rounded-xl transition-all duration-200 hover:shadow-xl border border-gray-100">
+    <div className={`p-6 bg-gradient-to-r ${color} ${secondaryColor}`}>
       <div className="flex items-center">
-        <div className={`flex-shrink-0 rounded-md p-3 ${color}`}>
-          <div className="h-6 w-6 text-white" aria-hidden="true">
+        <div className="flex-shrink-0 rounded-full p-3 bg-white bg-opacity-30">
+          <div className="h-7 w-7 text-white" aria-hidden="true">
             {icon}
           </div>
         </div>
         <div className="ml-5 w-0 flex-1">
           <dl>
-            <dt className="text-sm font-medium text-gray-500 truncate">{title}</dt>
+            <dt className="text-sm font-medium text-white text-opacity-80 truncate">{title}</dt>
             <dd>
-              <div className="text-lg font-medium text-gray-900">{value}</div>
+              <div className="text-2xl font-bold text-white">{value}</div>
             </dd>
           </dl>
         </div>
@@ -24,10 +37,59 @@ const StatCard = ({ title, value, icon, color }) => (
   </div>
 );
 
+// Transaction item component for better list styling
+const TransactionItem = ({ transaction }) => (
+  <li className="py-4 px-2 hover:bg-gray-50 rounded-lg transition-colors duration-150">
+    <div className="flex items-center space-x-4">
+      <div className="flex-shrink-0">
+        <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
+          <DollarSign className="h-5 w-5 text-primary-600" />
+        </div>
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-gray-900 truncate">
+          {transaction.taxpayer_name}
+        </p>
+        <p className="text-xs text-gray-500 truncate">
+          {transaction.transaction_date}
+        </p>
+      </div>
+      <div>
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+          ₦{transaction.tax_amount}
+        </span>
+      </div>
+    </div>
+  </li>
+);
+
+// Operator item component for better list styling
+const OperatorItem = ({ operator }) => (
+  <li className="py-4 px-2 hover:bg-gray-50 rounded-lg transition-colors duration-150">
+    <div className="flex items-center space-x-4">
+      <div className="flex-shrink-0">
+        <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
+          <Building className="h-5 w-5 text-indigo-600" />
+        </div>
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-gray-900 truncate">
+          {operator.name}
+        </p>
+        <p className="text-xs text-gray-500 truncate">
+          {operator.rc_number}
+        </p>
+      </div>
+      <div>
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800">
+          ₦{operator.transactions_sum_tax_amount}
+        </span>
+      </div>
+    </div>
+  </li>
+);
+
 const Dashboard = ({ stats, recentTransactions, topOperators, monthlyCollection }) => {
-  // Add console logging to debug the props
-  console.log('Dashboard props:', { stats, recentTransactions, topOperators, monthlyCollection });
-  
   // Provide default values for props to prevent rendering errors
   const safeStats = stats || {
     totalTaxCollected: '0.00',
@@ -43,120 +105,106 @@ const Dashboard = ({ stats, recentTransactions, topOperators, monthlyCollection 
     <MainLayout title="Dashboard">
       <Head title="Dashboard" />
       
-      <div className="mt-8">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Welcome Section */}
+      <div className="mb-8 bg-gradient-to-r from-primary-600 to-primary-800 rounded-xl shadow-lg p-6 text-white">
+        <h1 className="text-2xl font-bold">Welcome to GTP Portal Dashboard</h1>
+        <p className="mt-2 text-primary-100">Monitor tax collection, compliance, and operator performance at a glance</p>
+      </div>
+      
+      {/* Stats Cards */}
+      <div className="mt-6">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard 
             title="Total Tax Collected" 
             value={`₦${safeStats.totalTaxCollected}`}
-            icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            } 
-            color="bg-primary-500" 
+            icon={<DollarSign />} 
+            color="from-green-500" 
+            secondaryColor="to-green-700" 
           />
           <StatCard 
             title="Registered Operators" 
             value={safeStats.operatorsCount} 
-            icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-              </svg>
-            } 
-            color="bg-dark-800" 
+            icon={<Building />} 
+            color="from-blue-500" 
+            secondaryColor="to-blue-700" 
           />
           <StatCard 
             title="Registered Taxpayers" 
             value={safeStats.taxpayersCount} 
-            icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-            } 
-            color="bg-primary-600" 
+            icon={<Users />} 
+            color="from-indigo-500" 
+            secondaryColor="to-indigo-700" 
           />
           <StatCard 
             title="Compliance Rate" 
             value={safeStats.complianceRate} 
-            icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            } 
-            color="bg-green-500" 
+            icon={<CheckCircle />} 
+            color="from-purple-500" 
+            secondaryColor="to-purple-700" 
           />
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* Main Content Grid */}
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Recent Transactions */}
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="px-4 py-5 sm:px-6 bg-dark-800 text-white">
-            <h3 className="text-lg leading-6 font-medium">Recent Transactions</h3>
+        <div className="lg:col-span-2 bg-white overflow-hidden shadow-lg rounded-xl border border-gray-100">
+          <div className="px-6 py-5 border-b border-gray-200 bg-gradient-to-r from-primary-600 to-primary-700">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg leading-6 font-medium text-white">Recent Transactions</h3>
+              <span className="bg-white bg-opacity-30 text-white text-xs px-3 py-1 rounded-full">
+                Last 7 days
+              </span>
+            </div>
           </div>
-          <div className="px-4 py-5 sm:p-6">
+          <div className="px-6 py-5">
             {safeRecentTransactions.length > 0 ? (
               <div className="flow-root">
-                <ul className="-my-5 divide-y divide-gray-200">
+                <ul className="divide-y divide-gray-200">
                   {safeRecentTransactions.map((transaction) => (
-                    <li key={transaction.id} className="py-4">
-                      <div className="flex items-center space-x-4">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-900 truncate">
-                            {transaction.taxpayer_name}
-                          </p>
-                          <p className="text-sm text-gray-500 truncate">
-                            {transaction.transaction_date}
-                          </p>
-                        </div>
-                        <div>
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                            ₦{transaction.tax_amount}
-                          </span>
-                        </div>
-                      </div>
-                    </li>
+                    <TransactionItem key={transaction.id} transaction={transaction} />
                   ))}
                 </ul>
               </div>
             ) : (
-              <p className="text-gray-500 text-center py-4">No recent transactions</p>
+              <div className="text-center py-10">
+                <DollarSign className="mx-auto h-12 w-12 text-gray-300" />
+                <p className="mt-2 text-gray-500">No recent transactions</p>
+                <button className="mt-3 px-4 py-2 bg-primary-600 text-white rounded-md text-sm hover:bg-primary-700 transition-colors">
+                  Create Transaction
+                </button>
+              </div>
             )}
           </div>
         </div>
 
         {/* Top Operators */}
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="px-4 py-5 sm:px-6 bg-dark-800 text-white">
-            <h3 className="text-lg leading-6 font-medium">Top Operators</h3>
+        <div className="bg-white overflow-hidden shadow-lg rounded-xl border border-gray-100">
+          <div className="px-6 py-5 border-b border-gray-200 bg-gradient-to-r from-indigo-600 to-indigo-700">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg leading-6 font-medium text-white">Top Operators</h3>
+              <span className="bg-white bg-opacity-30 text-white text-xs px-3 py-1 rounded-full">
+                By Revenue
+              </span>
+            </div>
           </div>
-          <div className="px-4 py-5 sm:p-6">
+          <div className="px-6 py-5">
             {safeTopOperators.length > 0 ? (
               <div className="flow-root">
-                <ul className="-my-5 divide-y divide-gray-200">
+                <ul className="divide-y divide-gray-200">
                   {safeTopOperators.map((operator) => (
-                    <li key={operator.id} className="py-4">
-                      <div className="flex items-center space-x-4">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-900 truncate">
-                            {operator.name}
-                          </p>
-                          <p className="text-sm text-gray-500 truncate">
-                            {operator.rc_number}
-                          </p>
-                        </div>
-                        <div>
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
-                            ₦{operator.transactions_sum_tax_amount}
-                          </span>
-                        </div>
-                      </div>
-                    </li>
+                    <OperatorItem key={operator.id} operator={operator} />
                   ))}
                 </ul>
               </div>
             ) : (
-              <p className="text-gray-500 text-center py-4">No operators data available</p>
+              <div className="text-center py-10">
+                <Building className="mx-auto h-12 w-12 text-gray-300" />
+                <p className="mt-2 text-gray-500">No operators data available</p>
+                <button className="mt-3 px-4 py-2 bg-indigo-600 text-white rounded-md text-sm hover:bg-indigo-700 transition-colors">
+                  Add Operator
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -164,13 +212,43 @@ const Dashboard = ({ stats, recentTransactions, topOperators, monthlyCollection 
 
       {/* Compliance Chart */}
       <div className="mt-8">
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-5 border-b border-gray-200">
-            <h3 className="text-lg leading-6 font-medium text-gray-900">Compliance Overview</h3>
+        <div className="bg-white overflow-hidden shadow-lg rounded-xl border border-gray-100">
+          <div className="px-6 py-5 border-b border-gray-200 bg-gradient-to-r from-purple-600 to-purple-700">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg leading-6 font-medium text-white">Compliance Overview</h3>
+              <div className="flex space-x-2">
+                <span className="bg-white bg-opacity-30 text-white text-xs px-3 py-1 rounded-full flex items-center">
+                  <Calendar className="h-3 w-3 mr-1" />
+                  Monthly
+                </span>
+                <span className="bg-white bg-opacity-30 text-white text-xs px-3 py-1 rounded-full flex items-center">
+                  <BarChart2 className="h-3 w-3 mr-1" />
+                  Trend
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="p-5">
-            <div className="h-64 bg-gray-100 rounded flex items-center justify-center">
-              <p className="text-gray-500">Chart will be rendered here</p>
+          <div className="p-6">
+            <div className="h-64 bg-gray-50 rounded-lg border border-gray-200 flex items-center justify-center">
+              <div className="text-center">
+                <Activity className="mx-auto h-12 w-12 text-gray-300" />
+                <p className="mt-2 text-gray-500">Compliance trend visualization</p>
+                <p className="text-xs text-gray-400 mt-1">Connect to analytics API to display real-time data</p>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-4">
+              <div className="bg-green-50 p-3 rounded-lg border border-green-100">
+                <p className="text-xs text-green-700 font-medium">Compliant</p>
+                <p className="text-lg font-bold text-green-800">68%</p>
+              </div>
+              <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-100">
+                <p className="text-xs text-yellow-700 font-medium">Pending</p>
+                <p className="text-lg font-bold text-yellow-800">22%</p>
+              </div>
+              <div className="bg-red-50 p-3 rounded-lg border border-red-100">
+                <p className="text-xs text-red-700 font-medium">Non-compliant</p>
+                <p className="text-lg font-bold text-red-800">10%</p>
+              </div>
             </div>
           </div>
         </div>

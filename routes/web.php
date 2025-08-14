@@ -8,9 +8,11 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\TaxController;
 use App\Http\Controllers\AuditController;
-use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\RevenueCodeController;
+use App\Http\Controllers\AgencyCodeController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ApiController;
 use App\Http\Controllers\SupportController;
@@ -26,6 +28,7 @@ use Inertia\Inertia;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\SettingsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -144,9 +147,9 @@ Route::middleware(['auth'])->group(function () {
 
     // Reports
     Route::prefix('reports')->group(function () {
-        Route::get('/', [ReportController::class, 'index'])->name('reports.index');
-        Route::get('/generate', [ReportController::class, 'generate'])->name('reports.generate');
-        Route::get('/download/{report}', [ReportController::class, 'download'])->name('reports.download');
+        Route::get('/', [ReportsController::class, 'index'])->name('reports.index');
+        Route::get('/generate', [ReportsController::class, 'generate'])->name('reports.generate');
+        Route::get('/download/{report}', [ReportsController::class, 'download'])->name('reports.download');
     });
 
     // Notifications and Alerts
@@ -156,11 +159,17 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     });
 
-    // Settings
+    // Settings Management
     Route::prefix('settings')->group(function () {
         Route::get('/', [SettingController::class, 'index'])->name('settings.index');
-        Route::put('/update', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('/', [SettingController::class, 'update'])->name('settings.update');
     });
+
+    // Revenue Codes Management
+    Route::resource('revenue-codes', RevenueCodeController::class);
+
+    // Agency Codes Management
+    Route::resource('agency-codes', AgencyCodeController::class);
 
     // Data Analytics
     Route::prefix('analytics')->group(function () {
