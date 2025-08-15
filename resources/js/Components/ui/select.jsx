@@ -72,7 +72,8 @@ export const SelectContent = ({ children, isOpen, onClose, onValueChange, value,
                 onValueChange(itemValue);
                 onClose();
               },
-              isSelected: value === child.props.value
+              // Use strict equality and convert to same type for comparison
+              isSelected: String(value) === String(child.props.value)
             });
           }
           return child;

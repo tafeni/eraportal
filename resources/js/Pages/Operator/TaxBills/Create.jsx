@@ -358,7 +358,10 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                         </label>
                                         <Select 
                                             value={selectedAgencyCode} 
-                                            onValueChange={(value) => setSelectedAgencyCode(value)}
+                                            onValueChange={(value) => {
+                                                console.log("Selected agency code:", value);
+                                                setSelectedAgencyCode(value);
+                                            }}
                                         >
                                             <SelectTrigger className="w-full">
                                                 <SelectValue placeholder="Select agency code" />
@@ -366,7 +369,7 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                             <SelectContent>
                                                 <SelectItem value="">Select agency code</SelectItem>
                                                 {agencyCodes && agencyCodes.map(agency => (
-                                                    <SelectItem key={agency.id} value={agency.id}>
+                                                    <SelectItem key={agency.id} value={String(agency.id)}>
                                                         {agency.code} - {agency.description}
                                                     </SelectItem>
                                                 ))}
@@ -379,7 +382,10 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                         </label>
                                         <Select 
                                             value={selectedRevenueCode} 
-                                            onValueChange={(value) => setSelectedRevenueCode(value)}
+                                            onValueChange={(value) => {
+                                                console.log("Selected revenue code:", value);
+                                                setSelectedRevenueCode(value);
+                                            }}
                                         >
                                             <SelectTrigger className="w-full">
                                                 <SelectValue placeholder="Select revenue code" />
@@ -387,7 +393,7 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                             <SelectContent>
                                                 <SelectItem value="">Select revenue code</SelectItem>
                                                 {revenueCodes && revenueCodes.map(revenue => (
-                                                    <SelectItem key={revenue.id} value={revenue.id}>
+                                                    <SelectItem key={revenue.id} value={String(revenue.id)}>
                                                         {revenue.code} - {revenue.description}
                                                     </SelectItem>
                                                 ))}
