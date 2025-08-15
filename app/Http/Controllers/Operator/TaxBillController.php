@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Carbon\Carbon;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class TaxBillController extends Controller
 {
@@ -788,6 +789,39 @@ class TaxBillController extends Controller
             'transactions' => $transactions,
             'operator' => $user->operator,
         ]);
+    }
+
+    /**
+     * Download a PDF for the specified tax bill.
+     */
+    public function downloadTaxBill(TaxBill $taxBill)
+    {
+        $user = Auth::user();
+        
+        if (!$user->isOperator() || $taxBill->operator_id !== $user->operator->id) {
+            abort(403, 'Access denied.');
+        }
+
+        $taxBill->load(['taxpayer', 'operator']);
+
+        // Get related transactions for this bill
+        $transactions = Transaction::where('tax_bill_id', $taxBill->id)
+            ->with('taxpayer')
+            ->orderBy('transaction_date', 'desc')
+            ->get();
+
+        // Generate PDF
+        $pdf = Pdf::loadView('pdf.tax-bill', [
+            'taxBill' => $taxBill,
+            'taxpayer' => $taxBill->taxpayer,
+            'operator' => $taxBill->operator,
+            'transactions' => $transactions
+        ]);
+
+        $pdf->setPaper('A4', 'portrait');
+
+        // Return the PDF for download
+        return $pdf->download('tax-bill-' . $taxBill->bill_reference . '.pdf');
     }
 
     /**

@@ -14,6 +14,7 @@ class Operator extends Model
 
     protected $fillable = [
         'CoyRemitterName',
+        'name',
         'rc_number',
         'address',
         'contact_person',
