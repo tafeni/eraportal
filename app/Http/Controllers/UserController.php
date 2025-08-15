@@ -211,7 +211,17 @@ class UserController extends Controller
      */
     public function destroy(string $id)
     {
-        // Placeholder for user deletion logic
-        return redirect()->route('users.index');
+        $user = User::findOrFail($id);
+        
+        // If user is an operator, delete associated operator record
+        if ($user->isOperator() && $user->operator) {
+            $user->operator->delete();
+        }
+        
+        // Delete the user
+        $user->delete();
+        
+        return redirect()->route('users.index')
+            ->with('success', 'User deleted successfully.');
     }
 }
