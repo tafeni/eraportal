@@ -25,12 +25,13 @@ export default function Create({ title }) {
     password_confirmation: '',
     role: 'user',
     active: true,
-    company_name: '',
-    rc_number: '',
-    company_email: '',
-    contact_person: '',
-    phone: '',
-    address: '',
+    // Operator fields
+    CoyRemitterName: '', 
+    RCNumber: '',
+    CompanyEmail: '',
+    ContactPerson: '',
+    PhoneNumber: '',
+    Address: '',
   });
 
   const [showOperatorFields, setShowOperatorFields] = useState(false);
@@ -300,7 +301,7 @@ export default function Create({ title }) {
                   <div className="p-6 grid grid-cols-1 gap-y-6 gap-x-6 sm:grid-cols-6">
                     {/* Company Name */}
                     <div className="sm:col-span-3">
-                      <label htmlFor="company_name" className="block text-sm font-medium text-gray-700 flex items-center">
+                      <label htmlFor="CoyRemitterName" className="block text-sm font-medium text-gray-700 flex items-center">
                         Company Name <span className="text-red-500 ml-1">*</span>
                       </label>
                       <div className="mt-1 relative rounded-md shadow-sm">
@@ -309,29 +310,29 @@ export default function Create({ title }) {
                         </div>
                         <input
                           type="text"
-                          name="company_name"
-                          id="company_name"
-                          value={data.company_name}
-                          onChange={(e) => setData('company_name', e.target.value)}
+                          name="CoyRemitterName"
+                          id="CoyRemitterName"
+                          value={data.CoyRemitterName}
+                          onChange={(e) => setData('CoyRemitterName', e.target.value)}
                           className={`pl-10 block w-full rounded-md ${
-                            errors.company_name 
+                            errors.CoyRemitterName 
                               ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
                               : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500'
                           } sm:text-sm`}
                           placeholder="Company Name"
                         />
                       </div>
-                      {errors.company_name && (
+                      {errors.CoyRemitterName && (
                         <div className="mt-1 flex items-center text-red-600 text-xs">
                           <AlertCircle className="h-3 w-3 mr-1" />
-                          {errors.company_name}
+                          {errors.CoyRemitterName}
                         </div>
                       )}
                     </div>
 
                     {/* RC Number */}
                     <div className="sm:col-span-3">
-                      <label htmlFor="rc_number" className="block text-sm font-medium text-gray-700 flex items-center">
+                      <label htmlFor="RCNumber" className="block text-sm font-medium text-gray-700 flex items-center">
                         RC Number <span className="text-red-500 ml-1">*</span>
                       </label>
                       <div className="mt-1 relative rounded-md shadow-sm">
@@ -340,29 +341,29 @@ export default function Create({ title }) {
                         </div>
                         <input
                           type="text"
-                          name="rc_number"
-                          id="rc_number"
-                          value={data.rc_number}
-                          onChange={(e) => setData('rc_number', e.target.value)}
+                          name="RCNumber"
+                          id="RCNumber"
+                          value={data.RCNumber}
+                          onChange={(e) => setData('RCNumber', e.target.value)}
                           className={`pl-10 block w-full rounded-md ${
-                            errors.rc_number 
+                            errors.RCNumber 
                               ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
                               : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500'
                           } sm:text-sm`}
                           placeholder="RC12345678"
                         />
                       </div>
-                      {errors.rc_number && (
+                      {errors.RCNumber && (
                         <div className="mt-1 flex items-center text-red-600 text-xs">
                           <AlertCircle className="h-3 w-3 mr-1" />
-                          {errors.rc_number}
+                          {errors.RCNumber}
                         </div>
                       )}
                     </div>
 
                     {/* Company Email */}
                     <div className="sm:col-span-3">
-                      <label htmlFor="company_email" className="block text-sm font-medium text-gray-700 flex items-center">
+                      <label htmlFor="CompanyEmail" className="block text-sm font-medium text-gray-700 flex items-center">
                         Company Email <span className="text-red-500 ml-1">*</span>
                       </label>
                       <div className="mt-1 relative rounded-md shadow-sm">
@@ -371,29 +372,29 @@ export default function Create({ title }) {
                         </div>
                         <input
                           type="email"
-                          name="company_email"
-                          id="company_email"
-                          value={data.company_email}
-                          onChange={(e) => setData('company_email', e.target.value)}
+                          name="CompanyEmail"
+                          id="CompanyEmail"
+                          value={data.CompanyEmail}
+                          onChange={(e) => setData('CompanyEmail', e.target.value)}
                           className={`pl-10 block w-full rounded-md ${
-                            errors.company_email 
+                            errors.CompanyEmail 
                               ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
                               : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500'
                           } sm:text-sm`}
                           placeholder="info@company.com"
                         />
                       </div>
-                      {errors.company_email && (
+                      {errors.CompanyEmail && (
                         <div className="mt-1 flex items-center text-red-600 text-xs">
                           <AlertCircle className="h-3 w-3 mr-1" />
-                          {errors.company_email}
+                          {errors.CompanyEmail}
                         </div>
                       )}
                     </div>
 
                     {/* Contact Person */}
                     <div className="sm:col-span-3">
-                      <label htmlFor="contact_person" className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="ContactPerson" className="block text-sm font-medium text-gray-700">
                         Contact Person
                       </label>
                       <div className="mt-1 relative rounded-md shadow-sm">
@@ -402,29 +403,29 @@ export default function Create({ title }) {
                         </div>
                         <input
                           type="text"
-                          name="contact_person"
-                          id="contact_person"
-                          value={data.contact_person}
-                          onChange={(e) => setData('contact_person', e.target.value)}
+                          name="ContactPerson"
+                          id="ContactPerson"
+                          value={data.ContactPerson}
+                          onChange={(e) => setData('ContactPerson', e.target.value)}
                           className={`pl-10 block w-full rounded-md ${
-                            errors.contact_person 
+                            errors.ContactPerson 
                               ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
                               : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500'
                           } sm:text-sm`}
                           placeholder="Contact Person Name"
                         />
                       </div>
-                      {errors.contact_person && (
+                      {errors.ContactPerson && (
                         <div className="mt-1 flex items-center text-red-600 text-xs">
                           <AlertCircle className="h-3 w-3 mr-1" />
-                          {errors.contact_person}
+                          {errors.ContactPerson}
                         </div>
                       )}
                     </div>
 
                     {/* Phone */}
                     <div className="sm:col-span-3">
-                      <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="PhoneNumber" className="block text-sm font-medium text-gray-700">
                         Phone Number
                       </label>
                       <div className="mt-1 relative rounded-md shadow-sm">
@@ -433,29 +434,29 @@ export default function Create({ title }) {
                         </div>
                         <input
                           type="text"
-                          name="phone"
-                          id="phone"
-                          value={data.phone}
-                          onChange={(e) => setData('phone', e.target.value)}
+                          name="PhoneNumber"
+                          id="PhoneNumber"
+                          value={data.PhoneNumber}
+                          onChange={(e) => setData('PhoneNumber', e.target.value)}
                           className={`pl-10 block w-full rounded-md ${
-                            errors.phone 
+                            errors.PhoneNumber 
                               ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
                               : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500'
                           } sm:text-sm`}
                           placeholder="+234 123 456 7890"
                         />
                       </div>
-                      {errors.phone && (
+                      {errors.PhoneNumber && (
                         <div className="mt-1 flex items-center text-red-600 text-xs">
                           <AlertCircle className="h-3 w-3 mr-1" />
-                          {errors.phone}
+                          {errors.PhoneNumber}
                         </div>
                       )}
                     </div>
 
                     {/* Address */}
                     <div className="sm:col-span-6">
-                      <label htmlFor="address" className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="Address" className="block text-sm font-medium text-gray-700">
                         Address
                       </label>
                       <div className="mt-1 relative rounded-md shadow-sm">
@@ -463,23 +464,23 @@ export default function Create({ title }) {
                           <MapPin className="h-4 w-4 text-gray-400" />
                         </div>
                         <textarea
-                          name="address"
-                          id="address"
+                          name="Address"
+                          id="Address"
                           rows={3}
-                          value={data.address}
-                          onChange={(e) => setData('address', e.target.value)}
+                          value={data.Address}
+                          onChange={(e) => setData('Address', e.target.value)}
                           className={`pl-10 block w-full rounded-md ${
-                            errors.address 
+                            errors.Address 
                               ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
                               : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500'
                           } sm:text-sm`}
                           placeholder="Company Address"
                         />
                       </div>
-                      {errors.address && (
+                      {errors.Address && (
                         <div className="mt-1 flex items-center text-red-600 text-xs">
                           <AlertCircle className="h-3 w-3 mr-1" />
-                          {errors.address}
+                          {errors.Address}
                         </div>
                       )}
                     </div>

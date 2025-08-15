@@ -64,6 +64,7 @@ class UserController extends Controller
         // If role is operator, create a new operator record
         if ($validated['role'] === 'operator') {
             $operator = Operator::create([
+                'CoyRemitterName' => $validated['company_name'], 
                 'name' => $validated['company_name'],
                 'rc_number' => $validated['rc_number'],
                 'email' => $validated['company_email'],
@@ -72,7 +73,7 @@ class UserController extends Controller
                 'address' => $validated['address'] ?? null,
                 'status' => 'active',
                 'registration_date' => now(),
-                'user_id' => $user->id, // Link operator to user
+                'user_id' => $user->id, 
             ]);
         }
 
@@ -174,6 +175,7 @@ class UserController extends Controller
             // If user is already an operator, update operator record
             if ($user->isOperator() && $user->operator) {
                 $user->operator->update([
+                    'CoyRemitterName' => $validated['company_name'], 
                     'name' => $validated['company_name'],
                     'rc_number' => $validated['rc_number'],
                     'email' => $validated['company_email'],
@@ -184,6 +186,7 @@ class UserController extends Controller
             } else {
                 // Create new operator record
                 $operator = Operator::create([
+                    'CoyRemitterName' => $validated['company_name'], 
                     'name' => $validated['company_name'],
                     'rc_number' => $validated['rc_number'],
                     'email' => $validated['company_email'],
@@ -192,7 +195,7 @@ class UserController extends Controller
                     'address' => $validated['address'] ?? null,
                     'status' => 'active',
                     'registration_date' => now(),
-                    'user_id' => $user->id, // Link operator to user
+                    'user_id' => $user->id, 
                 ]);
             }
         } else if ($user->isOperator() && $user->operator) {
