@@ -21,6 +21,10 @@ class TaxBill extends Model
         'due_date',
         'payment_date',
         'payment_reference',
+        'agency_code_id',
+        'revenue_code_id',
+        'web_guid',
+        'web_guid_response',
     ];
 
     protected $casts = [
@@ -29,6 +33,8 @@ class TaxBill extends Model
         'due_date' => 'date',
         'payment_date' => 'date',
         'total_amount' => 'decimal:2',
+        'payment_reference' => 'json',
+        'web_guid_response' => 'json',
     ];
 
     /**
@@ -53,5 +59,21 @@ class TaxBill extends Model
     public function taxpayer(): BelongsTo
     {
         return $this->belongsTo(Taxpayer::class);
+    }
+
+    /**
+     * Get the agency code associated with the tax bill.
+     */
+    public function agencyCode(): BelongsTo
+    {
+        return $this->belongsTo(AgencyCode::class);
+    }
+
+    /**
+     * Get the revenue code associated with the tax bill.
+     */
+    public function revenueCode(): BelongsTo
+    {
+        return $this->belongsTo(RevenueCode::class);
     }
 }

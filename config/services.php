@@ -31,4 +31,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'webguid' => [
+        'url' => env('WEBGUID_API_URL', 'https://xxsg.ebs-rcm.com/Interface/Webguid'),
+        'state' => env('WEBGUID_STATE', 'XXSG'),
+        'key' => env('ABC_KEY'),
+        'client_id' => env('ABC_CLIENT_ID'),
+    ],
+
 ];

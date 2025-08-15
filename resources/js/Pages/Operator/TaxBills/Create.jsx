@@ -4,6 +4,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/Components/ui/select';
+import WebGuidReceipt from '@/Components/WebGuidReceipt';
 import axios from 'axios';
 import { 
     Calendar, 
@@ -17,7 +19,7 @@ import {
     AlertCircle
 } from 'lucide-react';
 
-export default function CreateTaxBill({ auth, operator }) {
+export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCodes }) {
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -29,6 +31,10 @@ export default function CreateTaxBill({ auth, operator }) {
     const [uploadFile, setUploadFile] = useState(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadMessage, setUploadMessage] = useState('');
+    const [selectedAgencyCode, setSelectedAgencyCode] = useState('');
+    const [selectedRevenueCode, setSelectedRevenueCode] = useState('');
+    const [webGuidResponse, setWebGuidResponse] = useState(null);
+    const [showWebGuidReceipt, setShowWebGuidReceipt] = useState(false);
     
     // Set default date range (last 30 days)
     React.useEffect(() => {
@@ -169,6 +175,7 @@ export default function CreateTaxBill({ auth, operator }) {
     // Handle create tax bill
     const handleCreateTaxBill = () => {
         setIsCreating(true);
+        setError(null);
         
         const selectedTaxpayerIds = Object.keys(selectedTaxpayers).filter(id => selectedTaxpayers[id]);
         
@@ -184,7 +191,9 @@ export default function CreateTaxBill({ auth, operator }) {
         axios.post(route('operator.tax-bills.store'), {
             taxpayer_ids: selectedTaxpayerIds,
             date_from: startDate,
-            date_to: endDate
+            date_to: endDate,
+            agency_code_id: selectedAgencyCode || null,
+            revenue_code_id: selectedRevenueCode || null
         }, {
             headers: {
                 'X-CSRF-TOKEN': csrfToken,
@@ -193,54 +202,38 @@ export default function CreateTaxBill({ auth, operator }) {
             }
         })
         .then(response => {
-            console.log('Tax bill creation response:', response);
-            console.log('Response data:', response.data);
+            setIsCreating(false);
             
-            if (response.data && response.data.success) {
-                setError(null);
-                
-                // Make sure payment_reference exists in the response
-                if (response.data.payment_reference) {
-                    // Redirect to the payment reference page with the payment reference data as a query parameter
-                    const url = `/operator/tax-bills/payment-reference?payment_reference=${encodeURIComponent(JSON.stringify(response.data.payment_reference))}`;
-                    console.log('Redirecting to:', url);
-                    window.location.href = url;
-                } else {
-                    console.error('Missing payment_reference in response:', response.data);
-                    setError('Missing payment reference data in response');
-                    setIsCreating(false);
-                }
+            // Check if we have WebGuid response data
+            if (response.data.tax_bill && response.data.tax_bill.web_guid_response) {
+                setWebGuidResponse(response.data.tax_bill.web_guid_response);
+                setShowWebGuidReceipt(true);
             } else {
-                console.error('Error in response:', response.data);
-                setError(response.data?.message || 'Failed to create tax bill');
-                setIsCreating(false);
+                // If no WebGuid data, just show a success message
+                alert('Tax bill created successfully!');
+                
+                // Reset the form
+                setQueryResults(null);
+                setSelectedTaxpayers({});
+                setSelectAll(false);
             }
         })
         .catch(error => {
-            console.error('Error creating tax bill:', error);
-            console.error('Error response:', error.response);
-            console.error('Error data:', error.response?.data);
-            console.error('Error status:', error.response?.status);
-            console.error('Error headers:', error.response?.headers);
+            setIsCreating(false);
             
-            // Display more specific error message if available
-            let errorMessage = 'An error occurred while creating the tax bill';
-            if (error.response?.data?.message) {
-                errorMessage = error.response.data.message;
-            } else if (error.response?.data?.error) {
-                errorMessage = error.response.data.error;
-            } else if (error.message) {
-                errorMessage = error.message;
+            if (error.response && error.response.data && error.response.data.message) {
+                setError(error.response.data.message);
+            } else {
+                setError('An error occurred while creating the tax bill');
             }
             
-            setError(errorMessage);
-            setIsCreating(false);
+            console.error('Error creating tax bill:', error);
         });
     };
 
     return (
         <AuthenticatedLayout
-            auth={auth}
+            user={auth.user}
             header={<h2 className="font-semibold text-xl text-gray-800 leading-tight">Create Tax Bill</h2>}
         >
             <Head title="Create Tax Bill" />
@@ -355,6 +348,51 @@ export default function CreateTaxBill({ auth, operator }) {
                                             onChange={(e) => setEndDate(e.target.value)}
                                             className="w-full"
                                         />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Agency Code
+                                        </label>
+                                        <Select 
+                                            value={selectedAgencyCode} 
+                                            onValueChange={(value) => setSelectedAgencyCode(value)}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue placeholder="Select agency code" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="">Select agency code</SelectItem>
+                                                {agencyCodes && agencyCodes.map(agency => (
+                                                    <SelectItem key={agency.id} value={agency.id}>
+                                                        {agency.code} - {agency.description}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Revenue Code
+                                        </label>
+                                        <Select 
+                                            value={selectedRevenueCode} 
+                                            onValueChange={(value) => setSelectedRevenueCode(value)}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue placeholder="Select revenue code" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="">Select revenue code</SelectItem>
+                                                {revenueCodes && revenueCodes.map(revenue => (
+                                                    <SelectItem key={revenue.id} value={revenue.id}>
+                                                        {revenue.code} - {revenue.description}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 </div>
                                 
@@ -549,6 +587,18 @@ export default function CreateTaxBill({ auth, operator }) {
                                         No unbilled transactions were found for the selected date range.
                                     </p>
                                 </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                    
+                    {/* WebGuid Receipt */}
+                    {showWebGuidReceipt && webGuidResponse && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>WebGuid Receipt</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <WebGuidReceipt data={webGuidResponse} />
                             </CardContent>
                         </Card>
                     )}

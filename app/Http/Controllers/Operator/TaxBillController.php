@@ -6,9 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\TaxBill;
 use App\Models\Transaction;
 use App\Models\Taxpayer;
+use App\Models\Operator;
+use App\Models\AgencyCode;
+use App\Models\RevenueCode;
+use App\Services\WebGuidService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Carbon\Carbon;
 
@@ -74,9 +79,15 @@ class TaxBillController extends Controller
         }
 
         $operator = $user->operator;
+        
+        // Get active agency and revenue codes for dropdowns
+        $agencyCodes = \App\Models\AgencyCode::getActiveOptions();
+        $revenueCodes = \App\Models\RevenueCode::getActiveOptions();
 
         return Inertia::render('Operator/TaxBills/Create', [
             'operator' => $operator,
+            'agencyCodes' => $agencyCodes,
+            'revenueCodes' => $revenueCodes,
         ]);
     }
 
@@ -331,11 +342,15 @@ class TaxBillController extends Controller
             'taxpayer_ids.*' => 'exists:taxpayers,id',
             'date_from' => 'required|date',
             'date_to' => 'required|date|after_or_equal:date_from',
+            'agency_code_id' => 'nullable|exists:agency_codes,id',
+            'revenue_code_id' => 'nullable|exists:revenue_codes,id',
         ]);
 
         \Log::info("Starting tax bill creation process", [
             'taxpayer_ids' => $request->taxpayer_ids,
-            'date_range' => [$request->date_from, $request->date_to]
+            'date_range' => [$request->date_from, $request->date_to],
+            'agency_code_id' => $request->agency_code_id,
+            'revenue_code_id' => $request->revenue_code_id,
         ]);
 
         $operator = $user->operator;
@@ -344,7 +359,6 @@ class TaxBillController extends Controller
         try {
             // Begin transaction
             DB::beginTransaction();
-            \Log::info("DB transaction started");
             
             // STEP 1: Process taxpayers without tax_id and send to external API
             $taxpayersWithoutTaxId = Taxpayer::whereIn('id', $taxpayerIds)
@@ -502,6 +516,8 @@ class TaxBillController extends Controller
                     'status' => 'pending', // Mark as pending until payment
                     'due_date' => now()->addDays(30),
                     'payment_reference' => json_encode($paymentRefResponse),
+                    'agency_code_id' => !empty($request->agency_code_id) ? (int)$request->agency_code_id : null,
+                    'revenue_code_id' => !empty($request->revenue_code_id) ? (int)$request->revenue_code_id : null,
                 ]);
                 
                 \Log::info("Created tax bill", [
@@ -509,6 +525,62 @@ class TaxBillController extends Controller
                     'bill_reference' => $taxBill->bill_reference,
                     'total_amount' => $totalTaxAmount,
                 ]);
+                
+                // Get the agency and revenue codes for the WebGuid API
+                $agencyCode = null;
+                $revenueCode = null;
+                
+                if ($request->agency_code_id) {
+                    $agencyCodeModel = AgencyCode::find($request->agency_code_id);
+                    if ($agencyCodeModel) {
+                        $agencyCode = $agencyCodeModel->code;
+                    }
+                }
+                
+                if ($request->revenue_code_id) {
+                    $revenueCodeModel = RevenueCode::find($request->revenue_code_id);
+                    if ($revenueCodeModel) {
+                        $revenueCode = $revenueCodeModel->code;
+                    }
+                }
+                
+                // If we have both agency and revenue codes, generate a WebGuid
+                if ($agencyCode && $revenueCode) {
+                    // Use the operator's RC Number as PID
+                    $webGuidService = new WebGuidService();
+                    $webGuidResponse = $webGuidService->generateWebGuid(
+                        $operator->rc_number,
+                        (string) $totalTaxAmount,
+                        $agencyCode,
+                        $revenueCode,
+                        'GTProPortal-TaxBill-' . $taxBill->id,
+                        now()->format('F Y')
+                    );
+                    
+                    \Log::info("WebGuid API response", ['response' => $webGuidResponse]);
+                    
+                    // Update the tax bill with the WebGuid response
+                    if ($webGuidResponse['success'] && isset($webGuidResponse['data']['WebGuid'])) {
+                        $taxBill->web_guid = $webGuidResponse['data']['WebGuid'];
+                        $taxBill->web_guid_response = $webGuidResponse['data'];
+                        $taxBill->save();
+                        
+                        \Log::info("Updated tax bill with WebGuid", [
+                            'tax_bill_id' => $taxBill->id,
+                            'web_guid' => $taxBill->web_guid
+                        ]);
+                    } else {
+                        \Log::error("Failed to generate WebGuid", [
+                            'tax_bill_id' => $taxBill->id,
+                            'response' => $webGuidResponse
+                        ]);
+                    }
+                } else {
+                    \Log::info("Skipping WebGuid generation: Missing agency or revenue code", [
+                        'agency_code' => $agencyCode,
+                        'revenue_code' => $revenueCode
+                    ]);
+                }
             } catch (\Exception $e) {
                 \Log::error("Error creating tax bill record", [
                     'error' => $e->getMessage(),
@@ -537,11 +609,19 @@ class TaxBillController extends Controller
             DB::commit();
             \Log::info("DB transaction committed");
             
+            // Return success response with tax bill details and WebGuid info
             return response()->json([
                 'success' => true,
                 'message' => 'Tax bill created successfully',
-                'tax_bill_id' => $taxBill->id,
-                'payment_reference' => $paymentRefResponse,
+                'tax_bill' => [
+                    'id' => $taxBill->id,
+                    'bill_reference' => $taxBill->bill_reference,
+                    'total_amount' => $taxBill->total_amount,
+                    'web_guid' => $taxBill->web_guid,
+                    'web_guid_response' => $taxBill->web_guid_response,
+                    'status' => $taxBill->status,
+                ],
+                'transactions_processed' => $totalTransactionsProcessed,
             ]);
             
         } catch (\Exception $e) {
