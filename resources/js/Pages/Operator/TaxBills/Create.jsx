@@ -15,11 +15,7 @@ import {
     Search,
     Users, 
     FileText, 
-    CreditCard,
-    AlertCircle,
-    Upload,
-    X,
-    CheckCircle
+    CreditCard
 } from 'lucide-react';
 
 export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCodes }) {
@@ -31,16 +27,10 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
     const [error, setError] = useState(null);
     const [selectedTaxpayers, setSelectedTaxpayers] = useState({});
     const [selectAll, setSelectAll] = useState(false);
-    const [uploadFile, setUploadFile] = useState(null);
-    const [isUploading, setIsUploading] = useState(false);
-    const [uploadMessage, setUploadMessage] = useState('');
     const [selectedAgencyCode, setSelectedAgencyCode] = useState('');
     const [selectedRevenueCode, setSelectedRevenueCode] = useState('');
     const [webGuidResponse, setWebGuidResponse] = useState(null);
     const [showWebGuidReceipt, setShowWebGuidReceipt] = useState(false);
-    const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-    const [uploadResults, setUploadResults] = useState(null);
-    const [uploadError, setUploadError] = useState(null);
     
     // Set default date range (last 30 days)
     React.useEffect(() => {
@@ -98,101 +88,6 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
         });
     };
 
-    // Handle file selection
-    const handleFileChange = (e) => {
-        const file = e.target.files[0];
-        console.log('File selected:', file);
-        setUploadFile(file);
-        
-        // Reset any previous errors or results when a new file is selected
-        setUploadResults(null);
-        setUploadError(null);
-        setUploadMessage('');
-    };
-
-    // Handle CSV upload with robust error handling
-    const handleUploadTransactions = async () => {
-        console.log('Uploading file:', uploadFile);
-        
-        // Clear previous results/errors
-        setUploadResults(null);
-        setUploadError(null);
-        setUploadMessage('');
-
-        if (!uploadFile) {
-            setUploadError({
-                message: 'Please select a file to upload'
-            });
-            return;
-        }
-
-        setIsUploading(true);
-
-        // Use axios to make the request directly
-        const formData = new FormData();
-        formData.append('csv_file', uploadFile);
-        formData.append('_token', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
-
-        try {
-            const response = await axios.post(route('operator.tax-bills.upload-transactions'), formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            });
-
-            console.log('Upload success response:', response.data);
-            
-            if (response.data.success) {
-                setUploadResults(response.data);
-                setUploadMessage('Upload completed successfully');
-                // Auto refresh query for current date range
-                handleQueryTransactions();
-            } else {
-                setUploadError(response.data);
-            }
-            
-            // Reset the file input
-            setUploadFile(null);
-            const fileInput = document.getElementById('csv-file-input');
-            if (fileInput) {
-                fileInput.value = '';
-            }
-            
-            setIsUploading(false);
-            
-        } catch (error) {
-            console.error('Upload error:', error);
-            
-            if (error.response && error.response.data) {
-                console.log('Error response data:', error.response.data);
-                setUploadError(error.response.data);
-            } else {
-                setUploadError({
-                    message: 'An unexpected error occurred while uploading the file.'
-                });
-            }
-            
-            setIsUploading(false);
-        }
-    };
-
-    // Open upload modal
-    const openUploadModal = () => {
-        setIsUploadModalOpen(true);
-        setUploadResults(null);
-        setUploadError(null);
-        setUploadMessage('');
-    };
-
-    // Close upload modal
-    const closeUploadModal = () => {
-        setIsUploadModalOpen(false);
-        setUploadResults(null);
-        setUploadError(null);
-        setUploadFile(null);
-        setUploadMessage('');
-    };
 
     // Handle checkbox change for individual taxpayer
     const handleTaxpayerSelect = (taxpayerId) => {
@@ -241,6 +136,13 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
         
         if (selectedTaxpayerIds.length === 0) {
             setError('Please select at least one taxpayer');
+            setIsCreating(false);
+            return;
+        }
+        
+        // Validate Agency Code and Revenue Code are required for WebGuid generation
+        if (!selectedAgencyCode || !selectedRevenueCode) {
+            setError('Both Agency Code and Revenue Code are required for WebGuid generation');
             setIsCreating(false);
             return;
         }
@@ -333,43 +235,11 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                 <span>Query Transactions</span>
                             </CardTitle>
                             <CardDescription>
-                                Upload a CSV and/or select a date range to query unbilled transactions
+                                Select a date range to query unbilled transactions
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-6">
-                                {/* Upload CSV */}
-                                <div className="flex justify-between items-center">
-                                    <div>
-                                        <h3 className="text-lg font-medium text-gray-900">Upload Transactions</h3>
-                                        <p className="text-sm text-gray-500">Upload a CSV file to import transactions for tax bill creation</p>
-                                    </div>
-                                    <div className="flex space-x-2">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => {
-                                                // Trigger browser download of CSV template
-                                                window.location.href = route('operator.tax-bills.download-template');
-                                            }}
-                                        >
-                                            Download Template
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            onClick={openUploadModal}
-                                            className="bg-green-600 hover:bg-green-700"
-                                        >
-                                            <Upload className="h-4 w-4 mr-2" />
-                                            Upload CSV
-                                        </Button>
-                                    </div>
-                                </div>
-                                {uploadMessage && (
-                                    <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
-                                        {uploadMessage}
-                                    </div>
-                                )}
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
@@ -399,7 +269,7 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <label className="block text-sm font-medium text-gray-700">
-                                            Agency Code
+                                            Agency Code <span className="text-red-500">*</span>
                                         </label>
                                         <Select 
                                             value={selectedAgencyCode} 
@@ -408,11 +278,10 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                                 setSelectedAgencyCode(value);
                                             }}
                                         >
-                                            <SelectTrigger className="w-full">
-                                                <SelectValue placeholder="Select agency code" />
+                                            <SelectTrigger className={`w-full ${!selectedAgencyCode ? 'border-red-300' : ''}`}>
+                                                <SelectValue placeholder="Select agency code (required for WebGuid)" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="">Select agency code</SelectItem>
                                                 {agencyCodes && agencyCodes.map(agency => (
                                                     <SelectItem key={agency.id} value={String(agency.id)}>
                                                         {agency.code} - {agency.description}
@@ -420,10 +289,13 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                                 ))}
                                             </SelectContent>
                                         </Select>
+                                        {!selectedAgencyCode && (
+                                            <p className="text-xs text-red-500">Agency code is required for WebGuid generation</p>
+                                        )}
                                     </div>
                                     <div className="space-y-2">
                                         <label className="block text-sm font-medium text-gray-700">
-                                            Revenue Code
+                                            Revenue Code <span className="text-red-500">*</span>
                                         </label>
                                         <Select 
                                             value={selectedRevenueCode} 
@@ -432,11 +304,10 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                                 setSelectedRevenueCode(value);
                                             }}
                                         >
-                                            <SelectTrigger className="w-full">
-                                                <SelectValue placeholder="Select revenue code" />
+                                            <SelectTrigger className={`w-full ${!selectedRevenueCode ? 'border-red-300' : ''}`}>
+                                                <SelectValue placeholder="Select revenue code (required for WebGuid)" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="">Select revenue code</SelectItem>
                                                 {revenueCodes && revenueCodes.map(revenue => (
                                                     <SelectItem key={revenue.id} value={String(revenue.id)}>
                                                         {revenue.code} - {revenue.description}
@@ -444,6 +315,26 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                                 ))}
                                             </SelectContent>
                                         </Select>
+                                        {!selectedRevenueCode && (
+                                            <p className="text-xs text-red-500">Revenue code is required for WebGuid generation</p>
+                                        )}
+                                    </div>
+                                </div>
+                                
+                                {/* WebGuid Information */}
+                                <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
+                                    <div className="flex items-start">
+                                        <div className="flex-shrink-0">
+                                            <FileText className="h-5 w-5 text-blue-400" />
+                                        </div>
+                                        <div className="ml-3">
+                                            <h3 className="text-sm font-medium text-blue-800">
+                                                WebGuid Generation Required
+                                            </h3>
+                                            <div className="mt-2 text-sm text-blue-700">
+                                                <p>Both Agency Code and Revenue Code are required to generate a WebGuid for payment processing. The WebGuid will be created automatically when you create the tax bill.</p>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                                 
@@ -608,7 +499,7 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                     <Button 
                                         className="bg-blue-600 hover:bg-blue-700"
                                         onClick={handleCreateTaxBill}
-                                        disabled={selectedCount === 0 || isCreating}
+                                        disabled={selectedCount === 0 || isCreating || !selectedAgencyCode || !selectedRevenueCode}
                                     >
                                         {isCreating ? (
                                             <>
@@ -649,166 +540,14 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                 <CardTitle>WebGuid Receipt</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <WebGuidReceipt data={webGuidResponse} />
+                                <WebGuidReceipt 
+                                    webGuidData={webGuidResponse} 
+                                    onClose={() => setShowWebGuidReceipt(false)}
+                                />
                             </CardContent>
                         </Card>
                     )}
 
-                    {/* CSV Upload Modal */}
-                    {isUploadModalOpen && (
-                        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-                            <div className="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
-                                <div className="mt-3">
-                                    <div className="flex items-center justify-between mb-4">
-                                        <h3 className="text-lg font-medium text-gray-900">Upload CSV File</h3>
-                                        <button
-                                            onClick={closeUploadModal}
-                                            className="text-gray-400 hover:text-gray-600"
-                                        >
-                                            <X className="h-6 w-6" />
-                                        </button>
-                                    </div>
-
-                                    {/* Upload Results */}
-                                    {uploadResults && (
-                                        <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-md">
-                                            <div className="flex">
-                                                <CheckCircle className="h-5 w-5 text-green-400" />
-                                                <div className="ml-3">
-                                                    <h3 className="text-sm font-medium text-green-800">
-                                                        Upload Successful
-                                                    </h3>
-                                                    <div className="mt-2 text-sm text-green-700">
-                                                        <p>{uploadResults.message}</p>
-                                                        <ul className="list-disc list-inside mt-2">
-                                                            <li>Total records: {uploadResults.total_records}</li>
-                                                            <li>Successful: {uploadResults.success_count}</li>
-                                                            <li>Failed: {uploadResults.failed_count}</li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Upload Errors */}
-                                    {uploadError && (
-                                        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
-                                            <div className="flex">
-                                                <AlertCircle className="h-5 w-5 text-red-400" />
-                                                <div className="ml-3">
-                                                    <h3 className="text-sm font-medium text-red-800">
-                                                        Upload Failed
-                                                    </h3>
-                                                    <div className="mt-2 text-sm text-red-700">
-                                                        <p>{uploadError.message}</p>
-
-                                                        {/* Missing Columns */}
-                                                        {uploadError.missing_columns && uploadError.missing_columns.length > 0 && (
-                                                            <div className="mt-3">
-                                                                <p className="font-medium">Missing required columns:</p>
-                                                                <ul className="list-disc list-inside mt-1">
-                                                                    {uploadError.missing_columns.map((column, index) => (
-                                                                        <li key={index}>{column}</li>
-                                                                    ))}
-                                                                </ul>
-                                                            </div>
-                                                        )}
-
-                                                        {/* Date Format Errors */}
-                                                        {uploadError.date_format_errors && uploadError.date_format_errors.length > 0 && (
-                                                            <div className="mt-3">
-                                                                <p className="font-medium">Date format errors:</p>
-                                                                <ul className="list-disc list-inside mt-1">
-                                                                    {uploadError.date_format_errors.slice(0, 5).map((error, index) => (
-                                                                        <li key={index}>
-                                                                            Row {error.row}: "{error.value}" - {error.message}
-                                                                        </li>
-                                                                    ))}
-                                                                    {uploadError.date_format_errors.length > 5 && (
-                                                                        <li>... and {uploadError.date_format_errors.length - 5} more date format errors</li>
-                                                                    )}
-                                                                </ul>
-                                                            </div>
-                                                        )}
-
-                                                        {/* Validation Errors */}
-                                                        {uploadError.failed_records && uploadError.failed_records.length > 0 && (
-                                                            <div className="mt-3">
-                                                                <p className="font-medium">Validation errors:</p>
-                                                                <ul className="list-disc list-inside mt-1">
-                                                                    {uploadError.failed_records.slice(0, 5).map((record, index) => (
-                                                                        <li key={index}>
-                                                                            Row {record.row}: {Object.keys(record.errors).map(field => 
-                                                                                `${field}: ${record.errors[field].join(', ')}`
-                                                                            ).join('; ')}
-                                                                        </li>
-                                                                    ))}
-                                                                    {uploadError.failed_records.length > 5 && (
-                                                                        <li>... and {uploadError.failed_records.length - 5} more validation errors</li>
-                                                                    )}
-                                                                </ul>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* File Upload Form */}
-                                    <form onSubmit={(e) => { e.preventDefault(); handleUploadTransactions(); }} className="mt-4">
-                                        <div className="mb-4">
-                                            <label htmlFor="csv-file-input" className="block text-sm font-medium text-gray-700 mb-1">
-                                                Select CSV File
-                                            </label>
-                                            <input
-                                                id="csv-file-input"
-                                                type="file"
-                                                accept=".csv"
-                                                onChange={handleFileChange}
-                                                className="block w-full text-sm text-gray-500
-                                                    file:mr-4 file:py-2 file:px-4
-                                                    file:rounded-md file:border-0
-                                                    file:text-sm file:font-semibold
-                                                    file:bg-blue-50 file:text-blue-700
-                                                    hover:file:bg-blue-100"
-                                            />
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                Required columns: tax_id, transaction_reference, bet_amount, winning_amount, transaction_date (YYYY-MM-DD format)
-                                            </p>
-                                        </div>
-
-                                        <div className="flex justify-end">
-                                            <button
-                                                type="button"
-                                                onClick={closeUploadModal}
-                                                className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 mr-2"
-                                            >
-                                                Cancel
-                                            </button>
-                                            <button
-                                                type="submit"
-                                                disabled={isUploading || !uploadFile}
-                                                className={`py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white ${
-                                                    isUploading || !uploadFile ? 'bg-blue-300' : 'bg-blue-600 hover:bg-blue-700'
-                                                }`}
-                                            >
-                                                {isUploading ? (
-                                                    <>
-                                                        <Loader2 className="h-4 w-4 mr-2 animate-spin inline" />
-                                                        Uploading...
-                                                    </>
-                                                ) : (
-                                                    'Upload'
-                                                )}
-                                            </button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
         </AuthenticatedLayout>

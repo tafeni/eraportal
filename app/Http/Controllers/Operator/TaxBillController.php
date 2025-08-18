@@ -34,7 +34,7 @@ class TaxBillController extends Controller
         
         $operator = $user->operator;
 
-        $taxBills = TaxBill::with(['taxpayer', 'operator'])
+        $taxBills = TaxBill::with(['taxpayer', 'operator', 'transactions.taxpayer'])
             ->where('operator_id', $operator->id)
             ->when($request->search, function ($query, $search) {
                 $query->whereHas('taxpayer', function ($q) use ($search) {
@@ -55,6 +55,12 @@ class TaxBillController extends Controller
             ->orderBy($request->sort ?? 'created_at', $request->direction ?? 'desc')
             ->paginate(15)
             ->withQueryString();
+
+        // Add taxpayer count for consolidated bills
+        $taxBills->getCollection()->transform(function ($bill) {
+            $bill->taxpayer_count = $bill->transactions->pluck('taxpayer_id')->filter()->unique()->count();
+            return $bill;
+        });
 
         return Inertia::render('Operator/TaxBills/Index', [
             'taxBills' => $taxBills,
@@ -471,53 +477,27 @@ class TaxBillController extends Controller
                 ], 400);
             }
             
-            // STEP 2: Generate payment reference from external API
-            // Prepare data for payment reference API
-            $paymentRefData = [
-                'operator_rc_number' => $operator->rc_number,
-                'revenue_code' => '32134', // Gaming Machine and Amusement
-                'date_from' => $request->date_from,
-                'date_to' => $request->date_to,
-                'total_tax_amount' => $totalTaxAmount,
-                'taxpayers' => array_map(function($item) {
-                    return [
-                        'taxpayer_id' => $item['tax_id'],
-                        'taxpayer_name' => $item['taxpayer_name'],
-                        'amount' => $item['total_amount']
-                    ];
-                }, $taxBillsData)
-            ];
-            
-            // Simulate external payment reference API call
-            // In production, this would be a real API call to https://etax.lirs.net/payref
-            \Log::info("Sending payment reference request to external API", ['data' => $paymentRefData]);
-            
-            // Simulate API response with payment reference details
-            $paymentRefResponse = $this->simulatePaymentReferenceApi($paymentRefData);
-            \Log::info("Received payment reference response", ['response' => $paymentRefResponse]);
-            
-            // Create tax bill with payment reference details
-            // Since we're handling multiple taxpayers, we'll create a consolidated bill
-            // and use the first taxpayer as the primary taxpayer for the bill
+            // Create tax bill - WebGuid will be generated after creation
             $primaryTaxpayerId = $taxBillsData[0]['taxpayer_id'];
             
             \Log::info("Creating tax bill with primary taxpayer", [
                 'primary_taxpayer_id' => $primaryTaxpayerId,
-                'bill_reference' => $paymentRefResponse['bill_reference'],
                 'total_amount' => $totalTaxAmount
             ]);
             
             try {
+                // Generate a temporary bill reference that will be updated with WebGuid
+                $tempBillRef = 'TEMP-' . time() . '-' . $primaryTaxpayerId;
+                
                 $taxBill = TaxBill::create([
                     'operator_id' => $operator->id,
                     'taxpayer_id' => $primaryTaxpayerId, // Set the primary taxpayer ID
-                    'bill_reference' => $paymentRefResponse['bill_reference'],
+                    'bill_reference' => $tempBillRef, // Temporary reference, will be updated with WebGuid
                     'period_start' => $request->date_from,
                     'period_end' => $request->date_to,
                     'total_amount' => $totalTaxAmount,
                     'status' => 'pending', // Mark as pending until payment
                     'due_date' => now()->addDays(30),
-                    'payment_reference' => json_encode($paymentRefResponse),
                     'agency_code_id' => !empty($request->agency_code_id) ? (int)$request->agency_code_id : null,
                     'revenue_code_id' => !empty($request->revenue_code_id) ? (int)$request->revenue_code_id : null,
                 ]);
@@ -546,42 +526,65 @@ class TaxBillController extends Controller
                     }
                 }
                 
-                // If we have both agency and revenue codes, generate a WebGuid
-                if ($agencyCode && $revenueCode) {
-                    // Use the operator's RC Number as PID
-                    $webGuidService = new WebGuidService();
-                    $webGuidResponse = $webGuidService->generateWebGuid(
-                        $operator->rc_number,
-                        (string) $totalTaxAmount,
-                        $agencyCode,
-                        $revenueCode,
-                        'GTProPortal-TaxBill-' . $taxBill->id,
-                        now()->format('F Y')
-                    );
-                    
-                    \Log::info("WebGuid API response", ['response' => $webGuidResponse]);
-                    
-                    // Update the tax bill with the WebGuid response
-                    if ($webGuidResponse['success'] && isset($webGuidResponse['data']['WebGuid'])) {
-                        $taxBill->web_guid = $webGuidResponse['data']['WebGuid'];
-                        $taxBill->web_guid_response = $webGuidResponse['data'];
-                        $taxBill->save();
-                        
-                        \Log::info("Updated tax bill with WebGuid", [
-                            'tax_bill_id' => $taxBill->id,
-                            'web_guid' => $taxBill->web_guid
-                        ]);
-                    } else {
-                        \Log::error("Failed to generate WebGuid", [
-                            'tax_bill_id' => $taxBill->id,
-                            'response' => $webGuidResponse
-                        ]);
-                    }
-                } else {
-                    \Log::info("Skipping WebGuid generation: Missing agency or revenue code", [
+                // WebGuid generation is now REQUIRED - both agency and revenue codes must be provided
+                if (!$agencyCode || !$revenueCode) {
+                    \Log::error("WebGuid generation failed: Missing required codes", [
                         'agency_code' => $agencyCode,
-                        'revenue_code' => $revenueCode
+                        'revenue_code' => $revenueCode,
+                        'agency_code_id' => $request->agency_code_id,
+                        'revenue_code_id' => $request->revenue_code_id
                     ]);
+                    
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Both Agency Code and Revenue Code are required for WebGuid generation',
+                    ], 400);
+                }
+                
+                // Generate WebGuid using the actual API
+                \Log::info("Generating WebGuid with codes", [
+                    'agency_code' => $agencyCode,
+                    'revenue_code' => $revenueCode,
+                    'operator_rc' => $operator->rc_number,
+                    'amount' => $totalTaxAmount
+                ]);
+                
+                $webGuidService = new WebGuidService();
+                $webGuidResponse = $webGuidService->generateWebGuid(
+                    $operator->rc_number,
+                    (string) $totalTaxAmount,
+                    $agencyCode,
+                    $revenueCode,
+                    'GTProPortal-TaxBill-' . $taxBill->id,
+                    now()->format('F Y')
+                );
+                
+                \Log::info("WebGuid API response received", ['response' => $webGuidResponse]);
+                
+                // Update the tax bill with the WebGuid response
+                if ($webGuidResponse['success'] && isset($webGuidResponse['data']['WebGuid'])) {
+                    $webGuid = $webGuidResponse['data']['WebGuid'];
+                    
+                    // Use WebGuid as the bill reference
+                    $taxBill->web_guid = $webGuid;
+                    $taxBill->bill_reference = $webGuid; // Use WebGuid as the primary bill reference
+                    $taxBill->web_guid_response = $webGuidResponse['data'];
+                    $taxBill->save();
+                    
+                    \Log::info("Successfully updated tax bill with WebGuid", [
+                        'tax_bill_id' => $taxBill->id,
+                        'web_guid' => $webGuid,
+                        'bill_reference' => $webGuid
+                    ]);
+                } else {
+                    \Log::error("WebGuid API call failed", [
+                        'tax_bill_id' => $taxBill->id,
+                        'response' => $webGuidResponse
+                    ]);
+                    
+                    // Don't fail the entire process, but log the error
+                    // The tax bill is still created, just without WebGuid
                 }
             } catch (\Exception $e) {
                 \Log::error("Error creating tax bill record", [
@@ -676,45 +679,6 @@ class TaxBillController extends Controller
         return $response;
     }
     
-    /**
-     * Simulate external API call to generate payment reference
-     * In production, this would be replaced with a real API call to https://etax.lirs.net/payref
-     */
-    private function simulatePaymentReferenceApi($paymentData)
-    {
-        // Generate a simulated bill reference - using underscore instead of dashes to avoid PostgreSQL issues
-        $billRef = rand(10000000, 99999999) . '_' . rand(1000000, 9999999) . '_' . rand(100, 999);
-        
-        // Format dates for display
-        $periodStart = date('Y-m-d', strtotime($paymentData['date_from']));
-        $periodEnd = date('Y-m-d', strtotime($paymentData['date_to']));
-        
-        // Format amount for display
-        $formattedAmount = 'NGN ' . number_format($paymentData['total_tax_amount'], 2);
-        
-        // Get first taxpayer for reference (in real scenario, might be consolidated)
-        $firstTaxpayer = !empty($paymentData['taxpayers']) ? $paymentData['taxpayers'][0] : null;
-        
-        $response = [
-            'bill_reference' => $billRef,
-            'tax_payer_id' => $firstTaxpayer ? $firstTaxpayer['taxpayer_id'] : 'Multiple',
-            'tax_payer_name' => $firstTaxpayer ? $firstTaxpayer['taxpayer_name'] : 'Multiple Taxpayers',
-            'agency' => '13004 Lagos State Internal Revenue Service',
-            'revenue' => '32134 Gaming Machine and Amusement',
-            'payment_period' => $periodStart . ' to ' . $periodEnd,
-            'bill_amount' => $formattedAmount,
-            'amount_paid' => 'NGN 0.00',
-            'outstanding' => $formattedAmount,
-            'date' => date('d M Y'),
-            'taxpayer_count' => count($paymentData['taxpayers']),
-            'status' => 'pending'
-        ];
-        
-        // Simulate API processing time
-        sleep(1);
-        
-        return $response;
-    }
 
     /**
      * Display the payment reference details page.
