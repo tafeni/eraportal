@@ -17,7 +17,9 @@ import {
     Calendar,
     TrendingUp,
     AlertCircle,
-    CreditCard
+    CreditCard,
+    Check,
+    X
 } from 'lucide-react';
 
 export default function TaxBillsIndex({ 
@@ -55,6 +57,8 @@ export default function TaxBillsIndex({
         date_to: '',
         include_billed: false
     });
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
+    const [selectedBillForPayment, setSelectedBillForPayment] = useState(null);
 
     useEffect(() => {
         console.log('TaxBills component mounted');
@@ -133,6 +137,16 @@ export default function TaxBillsIndex({
             console.error('Download error:', error);
             alert('Failed to download bill. Please try again.');
         }
+    };
+
+    const handlePayNow = (bill) => {
+        setSelectedBillForPayment(bill);
+        setShowPaymentModal(true);
+    };
+
+    const closePaymentModal = () => {
+        setShowPaymentModal(false);
+        setSelectedBillForPayment(null);
     };
 
     const formatCurrency = (amount) => {
@@ -402,6 +416,26 @@ export default function TaxBillsIndex({
                                                         >
                                                             <Download className="h-4 w-4" />
                                                         </a>
+                                                        {bill.status === 'paid' ? (
+                                                            <Button
+                                                                disabled
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="text-gray-400 cursor-not-allowed border-gray-300"
+                                                            >
+                                                                <Check className="h-3 w-3 mr-1" />
+                                                                Paid
+                                                            </Button>
+                                                        ) : (
+                                                            <Button
+                                                                onClick={() => handlePayNow(bill)}
+                                                                size="sm"
+                                                                className="bg-purple-600 hover:bg-purple-700 text-white"
+                                                            >
+                                                                <span className="text-sm font-bold mr-1">₦</span>
+                                                                Pay Now
+                                                            </Button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -440,6 +474,66 @@ export default function TaxBillsIndex({
                             )}
                         </CardContent>
                     </Card>
+
+                    {/* Payment Gateway Modal */}
+                    {showPaymentModal && selectedBillForPayment && (
+                        <Dialog open={showPaymentModal} onOpenChange={closePaymentModal}>
+                            <DialogContent className="sm:max-w-md">
+                                <DialogHeader>
+                                    <DialogTitle className="flex items-center space-x-2">
+                                        <span className="text-lg font-bold text-purple-600">₦</span>
+                                        <span>Payment Gateway</span>
+                                    </DialogTitle>
+                                </DialogHeader>
+                                <div className="py-6">
+                                    <div className="text-center space-y-4">
+                                        {/* Fancy styled text */}
+                                        <div className="py-8">
+                                            <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 bg-clip-text text-transparent">
+                                                Payment Gateway Integration
+                                            </h2>
+                                            <div className="mt-2 flex justify-center">
+                                                <div className="w-24 h-1 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"></div>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Bill details */}
+                                        <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+                                            <div className="flex justify-between text-sm">
+                                                <span className="text-gray-600">Bill Reference:</span>
+                                                <span className="font-medium">{selectedBillForPayment.bill_reference}</span>
+                                            </div>
+                                            <div className="flex justify-between text-sm">
+                                                <span className="text-gray-600">Amount:</span>
+                                                <span className="font-bold text-purple-600">{formatCurrency(selectedBillForPayment.total_amount)}</span>
+                                            </div>
+                                            <div className="flex justify-between text-sm">
+                                                <span className="text-gray-600">Status:</span>
+                                                <span className="font-medium capitalize">{selectedBillForPayment.status}</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <p className="text-sm text-gray-500 italic">
+                                            Payment gateway integration will be implemented here
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex justify-end space-x-2">
+                                    <Button variant="outline" onClick={closePaymentModal}>
+                                        <X className="h-4 w-4 mr-2" />
+                                        Close
+                                    </Button>
+                                    <Button 
+                                        className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                                        disabled
+                                    >
+                                        <span className="text-sm font-bold mr-2">₦</span>
+                                        Coming Soon
+                                    </Button>
+                                </div>
+                            </DialogContent>
+                        </Dialog>
+                    )}
                 </div>
             </div>
         </AuthenticatedLayout>

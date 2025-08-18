@@ -308,7 +308,7 @@
                         <th>Date</th>
                         <th>Tax Payer ID</th>
                         <th>Punter Name</th>
-                        <th>Stake Amount</th>
+                        <th>Winning Amount</th>
                         <th>Tax Amount</th>
                         <th>Status</th>
                     </tr>
@@ -319,7 +319,7 @@
                         <td>{{ $transaction->transaction_date ? \Carbon\Carbon::parse($transaction->transaction_date)->format('d/m/Y') : 'N/A' }}</td>
                         <td>{{ $transaction->transaction_reference ?? 'N/A' }}</td>
                         <td>{{ $transaction->punter_full_name ?? 'N/A' }}</td>
-                        <td>NGN {{ number_format($transaction->stake_amount, 2) }}</td>
+                        <td>NGN {{ number_format($transaction->winning_amount, 2) }}</td>
                         <td>NGN {{ number_format($transaction->tax_amount, 2) }}</td>
                         <td>{{ ucfirst($transaction->status) }}</td>
                     </tr>
@@ -334,8 +334,8 @@
                 <span>{{ $transactions->count() }}</span>
             </div>
             <div class="summary-row">
-                <span>Total Stake Amount:</span>
-                <span>NGN {{ number_format($transactions->sum('stake_amount'), 2) }}</span>
+                <span>Total Winning Amount:</span>
+                <span>NGN {{ number_format($transactions->sum('winning_amount'), 2) }}</span>
             </div>
             <div class="summary-row total">
                 <span>Total Tax Amount:</span>
