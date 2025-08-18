@@ -131,7 +131,7 @@ export default function TransactionsIndex({
     const showSelectionUI = taxIdFilter === 'without_tax_id';
 
     // Handle PayerID Registration
-    const handlePayerIdRegistration = () => {
+    const handlePayerIdRegistration = async () => {
         const selectedTransactionData = transactions.data.filter(transaction => 
             selectedTransactions.includes(transaction.id)
         );
@@ -146,9 +146,53 @@ export default function TransactionsIndex({
             return;
         }
         
-        // TODO: API integration will be implemented here
-        console.log('PayerID Registration for transactions:', selectedTransactionData);
-        alert(`PayerID Registration initiated for ${selectedTransactions.length} transaction(s). API integration pending.`);
+        try {
+            // Show loading state
+            const originalButtonText = 'Register PayerID using NIN';
+            
+            const response = await axios.post(route('operator.transactions.register-payerid'), {
+                transaction_ids: selectedTransactions
+            }, {
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            });
+
+            if (response.data.success) {
+                let message = response.data.message;
+                
+                if (response.data.skipped && response.data.skipped.length > 0) {
+                    message += `\n\nSkipped (${response.data.skipped_count}):\n${response.data.skipped.join('\n')}`;
+                }
+                
+                if (response.data.errors && response.data.errors.length > 0) {
+                    message += `\n\nErrors (${response.data.error_count}):\n${response.data.errors.join('\n')}`;
+                }
+                
+                alert(message);
+                
+                // Clear selections after successful submission
+                setSelectedTransactions([]);
+                setSelectAll(false);
+                
+                // Optionally refresh the page to show updated data
+                // router.reload();
+            } else {
+                alert(`Error: ${response.data.error}`);
+            }
+        } catch (error) {
+            console.error('PayerID Registration Error:', error);
+            
+            let errorMessage = 'Failed to initiate PayerID registration. Please try again.';
+            
+            if (error.response?.data?.error) {
+                errorMessage = error.response.data.error;
+            } else if (error.response?.data?.details) {
+                errorMessage += '\n\nDetails: ' + JSON.stringify(error.response.data.details);
+            }
+            
+            alert(errorMessage);
+        }
     };
 
     // Update selectAll state when individual selections change

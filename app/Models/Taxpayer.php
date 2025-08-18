@@ -14,6 +14,7 @@ class Taxpayer extends Model
     protected $fillable = [
         'tax_id',
         'first_name',
+        'middle_name',
         'last_name',
         'bvn',
         'nin',

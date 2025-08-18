@@ -31,6 +31,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'payerid' => [
+        'api_url' => env('PAYERID_API_URL', 'https://xxsg.ebs-rcm.com/Interface/CreatePIDNIN'),
+        'client_id' => env('ABC_CLIENT_ID'),
+        'key' => env('ABC_KEY'),
+        'state' => env('WEBGUID_STATE', 'xxsg'),
+    ],
+
     'webguid' => [
         'url' => env('WEBGUID_API_URL', 'https://xxsg.ebs-rcm.com/Interface/Webguid'),
         'state' => env('WEBGUID_STATE', 'XXSG'),

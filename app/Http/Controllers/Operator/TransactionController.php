@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Operator;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\RegisterPayerIdJob;
 use App\Models\Transaction;
 use App\Models\Taxpayer;
 use Illuminate\Http\Request;
@@ -409,5 +410,136 @@ class TransactionController extends Controller
 
         return $response->json();
         */
+    }
+
+    /**
+     * Register PayerID using NIN for selected transactions
+     */
+    public function registerPayerId(Request $request)
+    {
+        Log::info('PayerID Registration: Request received', [
+            'request_data' => $request->all(),
+            'user_id' => Auth::id()
+        ]);
+
+        $user = Auth::user();
+        
+        if (!$user->isOperator()) {
+            Log::error('PayerID Registration: Access denied - user is not operator', [
+                'user_id' => Auth::id()
+            ]);
+            return response()->json(['error' => 'Access denied.'], 403);
+        }
+
+        $operator = $user->operator;
+        
+        Log::info('PayerID Registration: Operator verified', [
+            'operator_id' => $operator->id,
+            'operator_name' => $operator->name
+        ]);
+        
+        // Validate request
+        $validator = Validator::make($request->all(), [
+            'transaction_ids' => 'required|array|min:1',
+            'transaction_ids.*' => 'integer|exists:transactions,id'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Invalid transaction IDs provided',
+                'details' => $validator->errors()
+            ], 422);
+        }
+
+        $transactionIds = $request->transaction_ids;
+        
+        // Get transactions with their taxpayers
+        $transactions = Transaction::with('taxpayer')
+            ->where('operator_id', $operator->id)
+            ->whereIn('id', $transactionIds)
+            ->get();
+
+        if ($transactions->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'No valid transactions found'
+            ], 404);
+        }
+
+        $jobsDispatched = 0;
+        $errors = [];
+        $skipped = [];
+        $taxpayerIds = [];
+
+        foreach ($transactions as $transaction) {
+            // Check if transaction has a taxpayer
+            if (!$transaction->taxpayer) {
+                $errors[] = "Transaction {$transaction->transaction_reference} has no associated taxpayer";
+                continue;
+            }
+
+            $taxpayer = $transaction->taxpayer;
+            
+            // Skip if taxpayer already has tax_id
+            if ($taxpayer->tax_id) {
+                $skipped[] = "Taxpayer {$taxpayer->first_name} {$taxpayer->last_name} already has PayerID: {$taxpayer->tax_id}";
+                continue;
+            }
+
+            // Check if taxpayer has required NIN
+            if (!$taxpayer->nin) {
+                $errors[] = "Taxpayer {$taxpayer->first_name} {$taxpayer->last_name} (Transaction: {$transaction->transaction_reference}) has no NIN";
+                continue;
+            }
+
+            // Avoid duplicate jobs for the same taxpayer
+            if (in_array($taxpayer->id, $taxpayerIds)) {
+                continue;
+            }
+
+            // Dispatch PayerID registration job
+            Log::info('PayerID Registration: Dispatching job', [
+                'taxpayer_id' => $taxpayer->id,
+                'taxpayer_name' => $taxpayer->first_name . ' ' . $taxpayer->last_name,
+                'operator_id' => $operator->id
+            ]);
+            
+            RegisterPayerIdJob::dispatch($taxpayer->id, $operator->id);
+            $taxpayerIds[] = $taxpayer->id;
+            $jobsDispatched++;
+            
+            Log::info('PayerID Registration: Job dispatched successfully', [
+                'taxpayer_id' => $taxpayer->id,
+                'jobs_dispatched_so_far' => $jobsDispatched
+            ]);
+        }
+
+        // Prepare response
+        $response = [
+            'success' => true,
+            'message' => "PayerID registration initiated for {$jobsDispatched} taxpayer(s)",
+            'jobs_dispatched' => $jobsDispatched,
+            'total_transactions' => count($transactionIds)
+        ];
+
+        if (!empty($skipped)) {
+            $response['skipped'] = $skipped;
+            $response['skipped_count'] = count($skipped);
+        }
+
+        if (!empty($errors)) {
+            $response['errors'] = $errors;
+            $response['error_count'] = count($errors);
+        }
+
+        Log::info('PayerID Registration: Jobs dispatched', [
+            'operator_id' => $operator->id,
+            'jobs_dispatched' => $jobsDispatched,
+            'transaction_ids' => $transactionIds,
+            'taxpayer_ids' => $taxpayerIds
+        ]);
+
+        return response()->json($response);
     }
 }
