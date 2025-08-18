@@ -105,8 +105,60 @@ class TransactionController extends Controller
 
         $transaction->load(['taxpayer', 'operator']);
 
+        // Get punter's transaction history
+        $punterTransactions = collect();
+        $punterSummary = [
+            'total_transactions' => 0,
+            'total_bet_amount' => 0,
+            'total_winning_amount' => 0,
+            'total_tax_amount' => 0
+        ];
+
+        // Find transactions by punter identification
+        if ($transaction->punter_nin) {
+            // Find by NIN first (most reliable)
+            $punterTransactions = Transaction::with(['taxpayer', 'operator'])
+                ->where('punter_nin', $transaction->punter_nin)
+                ->where('operator_id', $user->operator->id)
+                ->orderBy('transaction_date', 'desc')
+                ->get();
+        } elseif ($transaction->punter_bvn) {
+            // Find by BVN if NIN not available
+            $punterTransactions = Transaction::with(['taxpayer', 'operator'])
+                ->where('punter_bvn', $transaction->punter_bvn)
+                ->where('operator_id', $user->operator->id)
+                ->orderBy('transaction_date', 'desc')
+                ->get();
+        } elseif ($transaction->punter_email) {
+            // Find by email if neither NIN nor BVN available
+            $punterTransactions = Transaction::with(['taxpayer', 'operator'])
+                ->where('punter_email', $transaction->punter_email)
+                ->where('operator_id', $user->operator->id)
+                ->orderBy('transaction_date', 'desc')
+                ->get();
+        } elseif ($transaction->taxpayer_id) {
+            // Find by taxpayer relationship
+            $punterTransactions = Transaction::with(['taxpayer', 'operator'])
+                ->where('taxpayer_id', $transaction->taxpayer_id)
+                ->where('operator_id', $user->operator->id)
+                ->orderBy('transaction_date', 'desc')
+                ->get();
+        }
+
+        // Calculate summary statistics
+        if ($punterTransactions->isNotEmpty()) {
+            $punterSummary = [
+                'total_transactions' => $punterTransactions->count(),
+                'total_bet_amount' => $punterTransactions->sum('bet_amount'),
+                'total_winning_amount' => $punterTransactions->sum('winning_amount'),
+                'total_tax_amount' => $punterTransactions->sum('tax_amount')
+            ];
+        }
+
         return Inertia::render('Operator/Transactions/Show', [
             'transaction' => $transaction,
+            'punterTransactions' => $punterTransactions,
+            'punterSummary' => $punterSummary,
         ]);
     }
 

@@ -4,7 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
-import { 
+import {
     ArrowLeft,
     User,
     CreditCard,
@@ -19,16 +19,42 @@ import {
     CheckCircle,
     XCircle,
     Clock,
-    AlertTriangle
+    AlertTriangle,
+    History,
+    TrendingUp,
+    DollarSign,
+    ChevronLeft,
+    ChevronRight
 } from 'lucide-react';
 
-export default function TransactionShow({ 
-    auth, 
-    transaction, 
-    operator, 
-    validationResult 
+// Custom Naira Icon Component
+const NairaIcon = ({ className = "h-5 w-5" }) => (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M7 4V8H5V10H7V14H5V16H7V20H9V16H11.5L15 20H17.5L13.5 15.5H15V13.5H12.5L15 10H17.5L13.5 6H11.5L9 9.5V4H7ZM9 11.5V10H11L9 11.5ZM9 14V12.5L11 14H9Z"/>
+    </svg>
+);
+
+export default function TransactionShow({
+    auth,
+    transaction,
+    operator,
+    validationResult,
+    punterTransactions,
+    punterSummary
 }) {
     const [isValidating, setIsValidating] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
+
+    // Pagination logic
+    const totalPages = punterTransactions ? Math.ceil(punterTransactions.length / itemsPerPage) : 0;
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const currentTransactions = punterTransactions ? punterTransactions.slice(startIndex, endIndex) : [];
+
+    const goToPage = (page) => {
+        setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+    };
 
     const validateTaxpayer = async () => {
         setIsValidating(true);
@@ -42,7 +68,7 @@ export default function TransactionShow({
             });
 
             const result = await response.json();
-            
+
             if (result.success) {
                 router.reload();
             } else {
@@ -76,8 +102,8 @@ export default function TransactionShow({
         if (isValid === null || isValid === undefined) {
             return <Clock className="h-5 w-5 text-gray-500" />;
         }
-        return isValid ? 
-            <CheckCircle className="h-5 w-5 text-green-500" /> : 
+        return isValid ?
+            <CheckCircle className="h-5 w-5 text-green-500" /> :
             <XCircle className="h-5 w-5 text-red-500" />;
     };
 
@@ -85,8 +111,8 @@ export default function TransactionShow({
         if (isValid === null || isValid === undefined) {
             return { text: 'Not Validated', color: 'bg-gray-100 text-gray-800' };
         }
-        return isValid ? 
-            { text: 'Valid', color: 'bg-green-100 text-green-800' } : 
+        return isValid ?
+            { text: 'Valid', color: 'bg-green-100 text-green-800' } :
             { text: 'Invalid', color: 'bg-red-100 text-red-800' };
     };
 
@@ -95,8 +121,8 @@ export default function TransactionShow({
             user={auth.user}
             header={
                 <div className="flex items-center space-x-4">
-                    <Link 
-                        href={route('operator.transactions.index')} 
+                    <Link
+                        href={route('operator.transactions.index')}
                         className="text-gray-600 hover:text-gray-800"
                     >
                         <ArrowLeft className="h-5 w-5" />
@@ -116,7 +142,52 @@ export default function TransactionShow({
 
             <div className="py-12">
                 <div className="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                    
+
+                    {/* Actions */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Actions</CardTitle>
+                            <CardDescription>
+                                Available actions for this transaction
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex flex-wrap gap-3">
+                                {/*{!validationResult && (
+                                    <Button
+                                        onClick={validateTaxpayer}
+                                        disabled={isValidating}
+                                        className="bg-blue-600 hover:bg-blue-700"
+                                    >
+                                        {isValidating ? 'Validating...' : 'Validate Taxpayer'}
+                                    </Button>
+                                )}
+
+                                {transaction.status === 'processed' && (
+                                    <Button
+                                        onClick={() => router.get(route('operator.tax-bills.create'), {
+                                            taxpayer_id: transaction.taxpayer_id
+                                        })}
+                                        className="bg-green-600 hover:bg-green-700"
+                                    >
+                                        Create Tax Bill
+                                    </Button>
+                                )}
+
+                                <Button variant="outline">
+                                    Download Receipt
+                                </Button>*/}
+
+                                <Link
+                                    href={route('operator.transactions.index')}
+                                    className="inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                                >
+                                    Back to Transactions
+                                </Link>
+                            </div>
+                        </CardContent>
+                    </Card>
+
                     {/* Transaction Summary */}
                     <Card>
                         <CardHeader>
@@ -221,7 +292,7 @@ export default function TransactionShow({
                                             {transaction.punter_full_name || `${transaction.taxpayer?.first_name} ${transaction.taxpayer?.last_name}`}
                                         </p>
                                     </div>
-                                    
+
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
                                             <label className="text-sm font-medium text-gray-500">Tax ID</label>
@@ -263,7 +334,7 @@ export default function TransactionShow({
                                             {transaction.punter_email || transaction.taxpayer?.email || 'Not available'}
                                         </p>
                                     </div>
-                                    
+
                                     <div>
                                         <label className="text-sm font-medium text-gray-500 flex items-center space-x-1">
                                             <Phone className="h-4 w-4" />
@@ -330,12 +401,12 @@ export default function TransactionShow({
                                             {getValidationStatus(validationResult.is_valid).text}
                                         </Badge>
                                     </div>
-                                    
+
                                     <div>
                                         <label className="text-sm font-medium text-gray-700">Message:</label>
                                         <p className="text-sm text-gray-900 mt-1">{validationResult.message}</p>
                                     </div>
-                                    
+
                                     {validationResult.validated_at && (
                                         <div>
                                             <label className="text-sm font-medium text-gray-700">Validated At:</label>
@@ -349,50 +420,210 @@ export default function TransactionShow({
                         </Card>
                     )}
 
-                    {/* Actions */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Actions</CardTitle>
-                            <CardDescription>
-                                Available actions for this transaction
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex flex-wrap gap-3">
-                                {!validationResult && (
-                                    <Button 
-                                        onClick={validateTaxpayer}
-                                        disabled={isValidating}
-                                        className="bg-blue-600 hover:bg-blue-700"
-                                    >
-                                        {isValidating ? 'Validating...' : 'Validate Taxpayer'}
-                                    </Button>
-                                )}
-                                
-                                {transaction.status === 'processed' && (
-                                    <Button 
-                                        onClick={() => router.get(route('operator.tax-bills.create'), { 
-                                            taxpayer_id: transaction.taxpayer_id 
-                                        })}
-                                        className="bg-green-600 hover:bg-green-700"
-                                    >
-                                        Create Tax Bill
-                                    </Button>
-                                )}
+                    {/* Transaction History */}
+                    {punterTransactions && punterTransactions.length > 0 && (
+                        <>
+                            {/* Summary Statistics */}
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center space-x-2">
+                                        <TrendingUp className="h-5 w-5" />
+                                        <span>Punter Summary</span>
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Overall betting statistics for this punter
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                        <div className="bg-blue-50 p-4 rounded-lg">
+                                            <div className="flex items-center space-x-2">
+                                                <Hash className="h-5 w-5 text-blue-600" />
+                                                <div>
+                                                    <p className="text-sm font-medium text-blue-600">Total Transactions</p>
+                                                    <p className="text-2xl font-bold text-blue-900">{punterSummary.total_transactions}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="bg-green-50 p-4 rounded-lg">
+                                            <div className="flex items-center space-x-2">
+                                                <NairaIcon className="h-5 w-5 text-green-600" />
+                                                <div>
+                                                    <p className="text-sm font-medium text-green-600">Total Bet Amount</p>
+                                                    <p className="text-2xl font-bold text-green-900">{formatCurrency(punterSummary.total_bet_amount)}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="bg-purple-50 p-4 rounded-lg">
+                                            <div className="flex items-center space-x-2">
+                                                <TrendingUp className="h-5 w-5 text-purple-600" />
+                                                <div>
+                                                    <p className="text-sm font-medium text-purple-600">Total Winnings</p>
+                                                    <p className="text-2xl font-bold text-purple-900">{formatCurrency(punterSummary.total_winning_amount)}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="bg-red-50 p-4 rounded-lg">
+                                            <div className="flex items-center space-x-2">
+                                                <CreditCard className="h-5 w-5 text-red-600" />
+                                                <div>
+                                                    <p className="text-sm font-medium text-red-600">Total Tax</p>
+                                                    <p className="text-2xl font-bold text-red-900">{formatCurrency(punterSummary.total_tax_amount)}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
 
-                                <Button variant="outline">
-                                    Download Receipt
-                                </Button>
+                            {/* Transaction History Table */}
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center space-x-2">
+                                        <History className="h-5 w-5" />
+                                        <span>Transaction History</span>
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Complete betting history for this punter ({punterTransactions.length} transactions)
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="overflow-x-auto">
+                                        <table className="min-w-full divide-y divide-gray-200">
+                                            <thead className="bg-gray-50">
+                                                <tr>
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Transaction Ref
+                                                    </th>
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Date
+                                                    </th>
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Game Type
+                                                    </th>
+                                                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Bet Amount
+                                                    </th>
+                                                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Winning Amount
+                                                    </th>
+                                                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Tax Amount
+                                                    </th>
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Status
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="bg-white divide-y divide-gray-200">
+                                                {currentTransactions.map((historyTransaction) => (
+                                                    <tr 
+                                                        key={historyTransaction.id}
+                                                        className={historyTransaction.id === transaction.id ? 'bg-blue-50' : 'hover:bg-gray-50'}
+                                                    >
+                                                        <td className="px-6 py-4 whitespace-nowrap">
+                                                            <div className="flex items-center">
+                                                                {historyTransaction.id === transaction.id && (
+                                                                    <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+                                                                )}
+                                                                <Link
+                                                                    href={route('operator.transactions.show', historyTransaction.id)}
+                                                                    className="text-blue-600 hover:text-blue-800 font-medium"
+                                                                >
+                                                                    {historyTransaction.transaction_reference}
+                                                                </Link>
+                                                            </div>
+                                                        </td>
+                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                                            {new Date(historyTransaction.transaction_date).toLocaleDateString()}
+                                                        </td>
+                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                                            {historyTransaction.game_type || 'Not specified'}
+                                                        </td>
+                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-medium">
+                                                            {formatCurrency(historyTransaction.bet_amount)}
+                                                        </td>
+                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600 text-right font-medium">
+                                                            {formatCurrency(historyTransaction.winning_amount)}
+                                                        </td>
+                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-purple-600 text-right font-medium">
+                                                            {formatCurrency(historyTransaction.tax_amount)}
+                                                        </td>
+                                                        <td className="px-6 py-4 whitespace-nowrap">
+                                                            <Badge className={getStatusBadgeColor(historyTransaction.status)}>
+                                                                {historyTransaction.status}
+                                                            </Badge>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
 
-                                <Link
-                                    href={route('operator.transactions.index')}
-                                    className="inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-                                >
-                                    Back to Transactions
-                                </Link>
-                            </div>
-                        </CardContent>
-                    </Card>
+                                    {/* Pagination Controls */}
+                                    {totalPages > 1 && (
+                                        <div className="flex items-center justify-between px-6 py-3 bg-gray-50 border-t border-gray-200">
+                                            <div className="flex items-center text-sm text-gray-700">
+                                                <span>
+                                                    Showing {startIndex + 1} to {Math.min(endIndex, punterTransactions.length)} of {punterTransactions.length} transactions
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center space-x-2">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => goToPage(currentPage - 1)}
+                                                    disabled={currentPage === 1}
+                                                    className="flex items-center space-x-1"
+                                                >
+                                                    <ChevronLeft className="h-4 w-4" />
+                                                    <span>Previous</span>
+                                                </Button>
+                                                
+                                                <div className="flex items-center space-x-1">
+                                                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                        let pageNum;
+                                                        if (totalPages <= 5) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage <= 3) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage >= totalPages - 2) {
+                                                            pageNum = totalPages - 4 + i;
+                                                        } else {
+                                                            pageNum = currentPage - 2 + i;
+                                                        }
+                                                        
+                                                        return (
+                                                            <Button
+                                                                key={pageNum}
+                                                                variant={currentPage === pageNum ? "default" : "outline"}
+                                                                size="sm"
+                                                                onClick={() => goToPage(pageNum)}
+                                                                className="w-8 h-8 p-0"
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => goToPage(currentPage + 1)}
+                                                    disabled={currentPage === totalPages}
+                                                    className="flex items-center space-x-1"
+                                                >
+                                                    <span>Next</span>
+                                                    <ChevronRight className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </>
+                    )}
 
                     {/* Warning for Missing Information */}
                     {(!transaction.punter_full_name && !transaction.taxpayer) && (
