@@ -319,6 +319,7 @@ Route::middleware(['auth', 'operator'])->group(function () {
     // Transactions
     Route::get('/operator/transactions', [OperatorTransactionController::class, 'index'])->name('operator.transactions.index');
     Route::get('/operator/transactions/{transaction}', [OperatorTransactionController::class, 'show'])->name('operator.transactions.show');
+    Route::post('/operator/transactions/bulk-upload', [OperatorTransactionController::class, 'bulkUpload'])->name('operator.transactions.bulk-upload');
     Route::post('/operator/transactions/validate-taxpayer', [OperatorTransactionController::class, 'validateTaxpayer'])->name('operator.transactions.validate-taxpayer');
     
     // Tax Bills

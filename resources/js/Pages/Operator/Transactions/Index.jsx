@@ -1,35 +1,64 @@
-import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React, { useState, useEffect } from 'react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Badge } from '@/Components/ui/badge';
-import { 
-    Search, 
-    Filter, 
-    Eye, 
-    Download, 
+import {
+    Search,
+    Filter,
+    Eye,
+    Download,
     Calendar,
     TrendingUp,
     TrendingDown,
     CreditCard,
-    Users
+    Users,
+    Upload,
+    X,
+    AlertCircle,
+    CheckCircle,
+    FileText
 } from 'lucide-react';
 
-export default function TransactionsIndex({ 
-    auth, 
-    transactions, 
-    filters, 
-    operator, 
-    stats 
+export default function TransactionsIndex({
+    auth,
+    transactions,
+    filters,
+    operator,
+    stats,
+    flash
 }) {
     const [searchTerm, setSearchTerm] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.status || '');
     const [periodFilter, setPeriodFilter] = useState(filters.period || '');
     const [dateFrom, setDateFrom] = useState(filters.date_from || '');
     const [dateTo, setDateTo] = useState(filters.date_to || '');
+    const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+    const [uploadResults, setUploadResults] = useState(null);
+    const [uploadError, setUploadError] = useState(null);
+
+    // Check for flash messages on component mount
+    useEffect(() => {
+        console.log('Flash message received:', flash);
+        
+        if (flash?.type === 'success' || flash?.type === 'warning') {
+            console.log('Setting upload results:', flash.data);
+            setUploadResults(flash.data);
+            setIsUploadModalOpen(true);
+        } else if (flash?.type === 'error') {
+            console.log('Setting upload error:', flash.data);
+            setUploadError(flash.data);
+            setIsUploadModalOpen(true);
+        }
+    }, [flash]);
+
+    const { data, setData, post, processing, errors, reset } = useForm({
+        file: null
+    });
 
     const handleSearch = () => {
         router.get(route('operator.transactions.index'), {
@@ -71,6 +100,145 @@ export default function TransactionsIndex({
         }
     };
 
+    const handleFileChange = (e) => {
+        const file = e.target.files[0];
+        console.log('File selected:', file);
+        setData('file', file);
+        
+        // Reset any previous errors or results when a new file is selected
+        setUploadResults(null);
+        setUploadError(null);
+    };
+
+    const handleUpload = async (e) => {
+        e.preventDefault();
+        console.log('Uploading file:', data.file);
+        
+        // Clear previous results/errors
+        setUploadResults(null);
+        setUploadError(null);
+
+        if (!data.file) {
+            setUploadError({
+                message: 'Please select a file to upload'
+            });
+            return;
+        }
+
+        // Use axios to make the request directly
+        const formData = new FormData();
+        formData.append('file', data.file);
+        formData.append('_token', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
+
+        try {
+            const response = await axios.post(route('operator.transactions.bulk-upload'), formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            console.log('Upload success response:', response.data);
+            
+            if (response.data.success) {
+                setUploadResults(response.data);
+            } else {
+                setUploadError(response.data);
+            }
+            
+            // Reset the form
+            setData('file', null);
+            
+            // Make sure the file input is cleared
+            const fileInput = document.getElementById('csv-file-input');
+            if (fileInput) {
+                fileInput.value = '';
+            }
+            
+        } catch (error) {
+            console.error('Upload error:', error);
+            
+            if (error.response && error.response.data) {
+                console.log('Error response data:', error.response.data);
+                setUploadError(error.response.data);
+            } else {
+                setUploadError({
+                    message: 'An unexpected error occurred while uploading the file.'
+                });
+            }
+        }
+    };
+
+    const closeUploadModal = () => {
+        setIsUploadModalOpen(false);
+        setUploadResults(null);
+        setUploadError(null);
+        reset();
+    };
+
+    const downloadSampleTemplate = () => {
+        // Create CSV content with all required columns in the correct order
+        const headers = [
+            'rc_number',
+            'tax_id',
+            'transaction_reference',
+            'punter_full_name',
+            'punter_bvn',
+            'punter_nin',
+            'punter_email',
+            'punter_telephone',
+            'punter_gender',
+            'punter_contact_address',
+            'bet_amount',
+            'winning_amount',
+            'transaction_date'
+        ].join(',');
+
+        const sampleRow1 = [
+            'LIC001',
+            'TAX001',
+            'WIN-001-2025',
+            'John Doe',
+            '12345678901',
+            '98765432109',
+            'john.doe@example.com',
+            '08012345678',
+            'male',
+            '"12 Ikoyi Street Lagos"',
+            '500.00',
+            '5000.00',
+            '2025-08-18'
+        ].join(',');
+
+        const sampleRow2 = [
+            'LIC002',
+            'TAX002',
+            'WIN-002-2025',
+            'Jane Smith',
+            '23456789012',
+            '87654321098',
+            'jane.smith@example.com',
+            '08087654321',
+            'female',
+            '"34 Victoria Island Abuja"',
+            '1000.00',
+            '10000.00',
+            '2025-08-18'
+        ].join(',');
+
+        const csvContent = [headers, sampleRow1, sampleRow2].join('\n');
+
+        // Create a blob and download link
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.setAttribute('href', url);
+        a.setAttribute('download', 'transactions_template.csv');
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    };
+
     return (
         <AuthenticatedLayout
             user={auth.user}
@@ -85,19 +253,29 @@ export default function TransactionsIndex({
                         </p>
                     </div>
                     <div className="flex space-x-2">
-                        <Button variant="outline" className="flex items-center space-x-2">
+                        <Button
+                            variant="outline"
+                            className="flex items-center space-x-2"
+                            onClick={downloadSampleTemplate}
+                        >
                             <Download className="h-4 w-4" />
-                            <span>Export</span>
+                            <span>Template</span>
+                        </Button>
+                        <Button
+                            className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4"
+                            onClick={() => setIsUploadModalOpen(true)}
+                        >
+                            <Upload className="h-4 w-4" />
+                            <span>Upload CSV</span>
                         </Button>
                     </div>
                 </div>
             }
         >
-            <Head title="My Transactions" />
 
             <div className="py-12">
                 <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                    
+
                     {/* Statistics Cards */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <Card>
@@ -140,6 +318,326 @@ export default function TransactionsIndex({
                         </Card>
                     </div>
 
+                    <Head title="My Transactions" />
+
+                    {/* Add a standalone Upload CSV button at the top of the page */}
+                    <div className="py-4 px-4 bg-white shadow-sm rounded-lg mb-6">
+                        <div className="flex justify-between items-center">
+                            <div>
+                                <h3 className="text-lg font-medium text-gray-900">Transaction Management</h3>
+                                <p className="text-sm text-gray-500">Upload and manage your transaction records</p>
+                            </div>
+                            <div className="flex space-x-2">
+                                <Button
+                                    variant="outline"
+                                    className="flex items-center space-x-2"
+                                    onClick={downloadSampleTemplate}
+                                >
+                                    <Download className="h-4 w-4" />
+                                    <span>Download Template</span>
+                                </Button>
+                                <Button
+                                    className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white"
+                                    onClick={() => setIsUploadModalOpen(true)}
+                                >
+                                    <Upload className="h-4 w-4" />
+                                    <span>Upload CSV</span>
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Upload Modal */}
+                    {isUploadModalOpen && (
+                        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                            <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full">
+                                <div className="p-6">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <h3 className="text-lg font-semibold">Upload Transactions CSV</h3>
+                                        <button
+                                            onClick={closeUploadModal}
+                                            className="text-gray-500 hover:text-gray-700"
+                                        >
+                                            <X className="h-5 w-5" />
+                                        </button>
+                                    </div>
+
+                                    {!uploadResults ? (
+                                        <div>
+                                            <p className="text-sm text-gray-600 mb-4">
+                                                Upload a CSV file with transaction records. The file must include the following columns:
+                                            </p>
+
+                                            <div className="bg-gray-50 p-3 rounded-md mb-4">
+                                                <h4 className="font-medium text-sm mb-2">Required Columns:</h4>
+                                                <ul className="text-xs text-gray-600 space-y-1">
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">rc_number</code> - Operator registration code</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">tax_id</code> - Taxpayer ID</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">transaction_reference</code> - Unique reference for the transaction</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">transaction_date</code> - Date in YYYY-MM-DD format</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">winning_amount</code> - Amount won</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">bet_amount</code> - Amount bet</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_full_name</code> - Full name of the punter</li>
+                                                </ul>
+
+                                                <h4 className="font-medium text-sm mt-3 mb-2">Optional Columns:</h4>
+                                                <ul className="text-xs text-gray-600 space-y-1">
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_email</code> - Email address</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_telephone</code> - Phone number</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_bvn</code> - Bank Verification Number</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_nin</code> - National ID Number</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_gender</code> - Gender (male/female)</li>
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_contact_address</code> - Contact address</li>
+                                                </ul>
+                                            </div>
+
+                                            <div className="flex items-center justify-between mb-4">
+                                                <button
+                                                    type="button"
+                                                    onClick={downloadSampleTemplate}
+                                                    className="text-blue-600 hover:text-blue-800 text-sm flex items-center"
+                                                >
+                                                    <FileText className="h-4 w-4 mr-1" />
+                                                    Download Sample Template
+                                                </button>
+
+                                                <div className="text-xs text-gray-500">
+                                                    Max file size: 10MB
+                                                </div>
+                                            </div>
+
+                                            {uploadError && (
+                                                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4 flex items-start">
+                                                    <AlertCircle className="h-5 w-5 mr-2 flex-shrink-0 mt-0.5" />
+                                                    <div className="w-full">
+                                                        <p className="font-medium">Upload failed</p>
+                                                        
+                                                        {uploadError.file && (
+                                                            <p className="text-sm mt-1">{Array.isArray(uploadError.file) ? uploadError.file.join(', ') : uploadError.file}</p>
+                                                        )}
+                                                        
+                                                        {uploadError.message && (
+                                                            <p className="text-sm mt-1">{uploadError.message}</p>
+                                                        )}
+                                                        
+                                                        {uploadError.missing_columns && (
+                                                            <div className="mt-2">
+                                                                <p className="text-sm font-medium">Missing required columns:</p>
+                                                                <ul className="text-sm mt-1 list-disc list-inside">
+                                                                    {uploadError.missing_columns.map((column, index) => (
+                                                                        <li key={index}><code className="bg-red-100 px-1 py-0.5 rounded">{column}</code></li>
+                                                                    ))}
+                                                                </ul>
+                                                                <p className="text-sm mt-2">
+                                                                    Please download the template and ensure your CSV follows the correct format.
+                                                                </p>
+                                                            </div>
+                                                        )}
+                                                        
+                                                        {uploadError.date_format_errors && (
+                                                            <div className="mt-2">
+                                                                <p className="text-sm font-medium">Date format errors:</p>
+                                                                <ul className="text-sm mt-1 list-disc list-inside">
+                                                                    {uploadError.date_format_errors.map((error, index) => (
+                                                                        <li key={index}>
+                                                                            Row {error.row}: <code className="bg-red-100 px-1 py-0.5 rounded">{error.value}</code> - {error.message}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                                <p className="text-sm mt-2">
+                                                                    Dates must be in YYYY-MM-DD format (e.g., 2025-08-18)
+                                                                </p>
+                                                            </div>
+                                                        )}
+                                                        
+                                                        {uploadError.failed_records && uploadError.failed_records.length > 0 && (
+                                                            <div className="mt-2">
+                                                                <p className="text-sm font-medium">Validation errors:</p>
+                                                                <div className="max-h-40 overflow-y-auto mt-1 text-sm">
+                                                                    {uploadError.failed_records.map((record, index) => (
+                                                                        <div key={index} className="mb-2 pb-2 border-b border-red-100">
+                                                                            <p><strong>Row {record.row}:</strong></p>
+                                                                            <ul className="list-disc list-inside">
+                                                                                {Object.keys(record.errors || {}).map(field => (
+                                                                                    <li key={field}>
+                                                                                        <strong>{field}:</strong> {Array.isArray(record.errors[field]) ? record.errors[field].join(', ') : record.errors[field]}
+                                                                                    </li>
+                                                                                ))}
+                                                                            </ul>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        
+                                                        {!uploadError.file && !uploadError.message && !uploadError.missing_columns && 
+                                                         !uploadError.date_format_errors && !uploadError.failed_records && (
+                                                            <div>
+                                                                <p className="text-sm mt-1">Please check your CSV file format:</p>
+                                                                <ul className="text-sm mt-1 list-disc list-inside">
+                                                                    {Object.keys(uploadError).map(key => (
+                                                                        <li key={key}>
+                                                                            <strong>{key}:</strong> {Array.isArray(uploadError[key]) 
+                                                                                ? uploadError[key].join(', ') 
+                                                                                : (typeof uploadError[key] === 'object' 
+                                                                                    ? JSON.stringify(uploadError[key]) 
+                                                                                    : uploadError[key])}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                                <p className="text-sm mt-2">
+                                                                    Common issues:
+                                                                </p>
+                                                                <ul className="text-sm mt-1 list-disc list-inside">
+                                                                    <li>Date format must be YYYY-MM-DD (e.g., 2025-08-18)</li>
+                                                                    <li>Numeric fields must contain valid numbers</li>
+                                                                    <li>Required fields cannot be empty</li>
+                                                                    <li>Text with commas must be enclosed in quotes</li>
+                                                                </ul>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <form onSubmit={handleUpload} className="mt-4">
+                                                <div className="mb-4">
+                                                    <label htmlFor="csv-file-input" className="block text-sm font-medium text-gray-700 mb-1">
+                                                        Select CSV File
+                                                    </label>
+                                                    <input
+                                                        id="csv-file-input"
+                                                        type="file"
+                                                        accept=".csv"
+                                                        onChange={handleFileChange}
+                                                        className="block w-full text-sm text-gray-500
+                                                            file:mr-4 file:py-2 file:px-4
+                                                            file:rounded-md file:border-0
+                                                            file:text-sm file:font-semibold
+                                                            file:bg-blue-50 file:text-blue-700
+                                                            hover:file:bg-blue-100"
+                                                    />
+                                                </div>
+
+                                                <div className="flex justify-end">
+                                                    <button
+                                                        type="button"
+                                                        onClick={closeUploadModal}
+                                                        className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 mr-2"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                    <button
+                                                        type="submit"
+                                                        disabled={processing || !data.file}
+                                                        className={`py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white ${
+                                                            processing || !data.file ? 'bg-blue-300' : 'bg-blue-600 hover:bg-blue-700'
+                                                        }`}
+                                                    >
+                                                        {processing ? 'Uploading...' : 'Upload'}
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <div className={`p-4 rounded-md mb-4 ${
+                                                uploadResults.success_count > 0
+                                                    ? 'bg-green-50 border border-green-200'
+                                                    : 'bg-yellow-50 border border-yellow-200'
+                                            }`}>
+                                                <div className="flex">
+                                                    <div className="flex-shrink-0">
+                                                        {uploadResults.success_count > 0 ? (
+                                                            <CheckCircle className="h-5 w-5 text-green-600" />
+                                                        ) : (
+                                                            <AlertCircle className="h-5 w-5 text-yellow-600" />
+                                                        )}
+                                                    </div>
+                                                    <div className="ml-3">
+                                                        <h3 className={`text-sm font-medium ${
+                                                            uploadResults.success_count > 0
+                                                                ? 'text-green-800'
+                                                                : 'text-yellow-800'
+                                                        }`}>
+                                                            Upload Results
+                                                        </h3>
+                                                        <div className="mt-2 text-sm">
+                                                            <p className="font-medium">{uploadResults.message}</p>
+                                                            <ul className="mt-1 list-disc list-inside">
+                                                                <li>Total records: {uploadResults.total_records}</li>
+                                                                <li>Successfully imported: {uploadResults.success_count}</li>
+                                                                <li>Failed records: {uploadResults.failed_count}</li>
+                                                            </ul>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {uploadResults.failed_count > 0 && (
+                                                <div className="mt-4">
+                                                    <h4 className="font-medium text-sm mb-2">Failed Records:</h4>
+                                                    <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-md">
+                                                        <table className="min-w-full divide-y divide-gray-200">
+                                                            <thead className="bg-gray-50">
+                                                            <tr>
+                                                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Row</th>
+                                                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reference</th>
+                                                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Error</th>
+                                                            </tr>
+                                                            </thead>
+                                                            <tbody className="bg-white divide-y divide-gray-200">
+                                                            {uploadResults.failed_records.map((record, index) => (
+                                                                <tr key={index}>
+                                                                    <td className="px-3 py-2 whitespace-nowrap text-sm text-gray-900">
+                                                                        {record.row}
+                                                                    </td>
+                                                                    <td className="px-3 py-2 whitespace-nowrap text-sm text-gray-900">
+                                                                        {record.data.transaction_reference || 'N/A'}
+                                                                    </td>
+                                                                    <td className="px-3 py-2 text-sm text-red-600">
+                                                                        <ul className="list-disc list-inside">
+                                                                            {Object.entries(record.errors).map(([field, errors]) => (
+                                                                                <li key={field}>
+                                                                                    {field}: {errors.join(', ')}
+                                                                                </li>
+                                                                            ))}
+                                                                        </ul>
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <div className="mt-6 flex justify-end space-x-2">
+                                                <Button
+                                                    onClick={closeUploadModal}
+                                                    className="bg-blue-600 hover:bg-blue-700"
+                                                >
+                                                    Close
+                                                </Button>
+                                                {uploadResults.success_count > 0 && (
+                                                    <Button
+                                                        onClick={() => {
+                                                            closeUploadModal();
+                                                            router.reload();
+                                                        }}
+                                                        className="bg-green-600 hover:bg-green-700"
+                                                    >
+                                                        View Transactions
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Filters */}
                     <Card>
                         <CardHeader>
@@ -158,7 +656,7 @@ export default function TransactionsIndex({
                                         className="w-full"
                                     />
                                 </div>
-                                
+
                                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Status" />
@@ -270,7 +768,7 @@ export default function TransactionsIndex({
                                                         {transaction.punter_email || transaction.taxpayer?.email}
                                                     </div>
                                                     <div className="text-xs text-gray-400">
-                                                        BVN: {transaction.punter_bvn || transaction.taxpayer?.bvn || 'N/A'} | 
+                                                        BVN: {transaction.punter_bvn || transaction.taxpayer?.bvn || 'N/A'} |
                                                         NIN: {transaction.punter_nin || transaction.taxpayer?.nin || 'N/A'}
                                                     </div>
                                                 </td>
@@ -327,8 +825,8 @@ export default function TransactionsIndex({
                                                 key={index}
                                                 href={link.url || '#'}
                                                 className={`px-3 py-2 text-sm rounded-md ${
-                                                    link.active 
-                                                        ? 'bg-green-600 text-white' 
+                                                    link.active
+                                                        ? 'bg-green-600 text-white'
                                                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                                 } ${!link.url ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                 dangerouslySetInnerHTML={{ __html: link.label }}
