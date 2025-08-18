@@ -35,11 +35,14 @@ export default function TransactionsIndex({
     const [searchTerm, setSearchTerm] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.status || '');
     const [periodFilter, setPeriodFilter] = useState(filters.period || '');
+    const [taxIdFilter, setTaxIdFilter] = useState(filters.tax_id_status || '');
     const [dateFrom, setDateFrom] = useState(filters.date_from || '');
     const [dateTo, setDateTo] = useState(filters.date_to || '');
     const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
     const [uploadResults, setUploadResults] = useState(null);
     const [uploadError, setUploadError] = useState(null);
+    const [selectedTransactions, setSelectedTransactions] = useState([]);
+    const [selectAll, setSelectAll] = useState(false);
 
     // Check for flash messages on component mount
     useEffect(() => {
@@ -65,6 +68,7 @@ export default function TransactionsIndex({
             search: searchTerm,
             status: statusFilter,
             period: periodFilter,
+            tax_id_status: taxIdFilter,
             date_from: dateFrom,
             date_to: dateTo,
         }, { preserveState: true });
@@ -74,8 +78,11 @@ export default function TransactionsIndex({
         setSearchTerm('');
         setStatusFilter('');
         setPeriodFilter('');
+        setTaxIdFilter('');
         setDateFrom('');
         setDateTo('');
+        setSelectedTransactions([]);
+        setSelectAll(false);
         router.get(route('operator.transactions.index'));
     };
 
@@ -99,6 +106,57 @@ export default function TransactionsIndex({
             default: return 'bg-gray-100 text-gray-800';
         }
     };
+
+    // Checkbox selection handlers
+    const handleSelectAll = (checked) => {
+        setSelectAll(checked);
+        if (checked) {
+            const transactionIds = transactions.data.map(transaction => transaction.id);
+            setSelectedTransactions(transactionIds);
+        } else {
+            setSelectedTransactions([]);
+        }
+    };
+
+    const handleSelectTransaction = (transactionId, checked) => {
+        if (checked) {
+            setSelectedTransactions(prev => [...prev, transactionId]);
+        } else {
+            setSelectedTransactions(prev => prev.filter(id => id !== transactionId));
+            setSelectAll(false);
+        }
+    };
+
+    // Check if we should show selection UI (only when filtering for without_tax_id)
+    const showSelectionUI = taxIdFilter === 'without_tax_id';
+
+    // Handle PayerID Registration
+    const handlePayerIdRegistration = () => {
+        const selectedTransactionData = transactions.data.filter(transaction => 
+            selectedTransactions.includes(transaction.id)
+        );
+        
+        // Validate that selected transactions have NIN
+        const transactionsWithoutNIN = selectedTransactionData.filter(transaction => 
+            !transaction.punter_nin && !transaction.taxpayer?.nin
+        );
+        
+        if (transactionsWithoutNIN.length > 0) {
+            alert(`${transactionsWithoutNIN.length} selected transaction(s) do not have NIN. Please ensure all selected transactions have NIN before proceeding.`);
+            return;
+        }
+        
+        // TODO: API integration will be implemented here
+        console.log('PayerID Registration for transactions:', selectedTransactionData);
+        alert(`PayerID Registration initiated for ${selectedTransactions.length} transaction(s). API integration pending.`);
+    };
+
+    // Update selectAll state when individual selections change
+    React.useEffect(() => {
+        const allTransactionIds = transactions.data.map(transaction => transaction.id);
+        const allSelected = allTransactionIds.length > 0 && allTransactionIds.every(id => selectedTransactions.includes(id));
+        setSelectAll(allSelected);
+    }, [selectedTransactions, transactions.data]);
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
@@ -371,8 +429,6 @@ export default function TransactionsIndex({
                                             <div className="bg-gray-50 p-3 rounded-md mb-4">
                                                 <h4 className="font-medium text-sm mb-2">Required Columns:</h4>
                                                 <ul className="text-xs text-gray-600 space-y-1">
-                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">rc_number</code> - Operator registration code</li>
-                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">tax_id</code> - Taxpayer ID</li>
                                                     <li><code className="bg-gray-100 px-1 py-0.5 rounded">transaction_reference</code> - Unique reference for the transaction</li>
                                                     <li><code className="bg-gray-100 px-1 py-0.5 rounded">transaction_date</code> - Date in YYYY-MM-DD format</li>
                                                     <li><code className="bg-gray-100 px-1 py-0.5 rounded">winning_amount</code> - Amount won</li>
@@ -382,6 +438,7 @@ export default function TransactionsIndex({
 
                                                 <h4 className="font-medium text-sm mt-3 mb-2">Optional Columns:</h4>
                                                 <ul className="text-xs text-gray-600 space-y-1">
+                                                    <li><code className="bg-gray-100 px-1 py-0.5 rounded">tax_id</code> - Taxpayer ID (optional)</li>
                                                     <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_email</code> - Email address</li>
                                                     <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_telephone</code> - Phone number</li>
                                                     <li><code className="bg-gray-100 px-1 py-0.5 rounded">punter_bvn</code> - Bank Verification Number</li>
@@ -647,7 +704,7 @@ export default function TransactionsIndex({
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
                                 <div className="md:col-span-2">
                                     <Input
                                         placeholder="Search by name, reference, BVN, NIN..."
@@ -667,6 +724,17 @@ export default function TransactionsIndex({
                                         <SelectItem value="pending">Pending</SelectItem>
                                         <SelectItem value="billed">Billed</SelectItem>
                                         <SelectItem value="cancelled">Cancelled</SelectItem>
+                                    </SelectContent>
+                                </Select>
+
+                                <Select value={taxIdFilter} onValueChange={setTaxIdFilter}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Tax ID Status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="">All Records</SelectItem>
+                                        <SelectItem value="with_tax_id">With Tax ID</SelectItem>
+                                        <SelectItem value="without_tax_id">Without Tax ID</SelectItem>
                                     </SelectContent>
                                 </Select>
 
@@ -726,6 +794,16 @@ export default function TransactionsIndex({
                                 <table className="min-w-full table-auto">
                                     <thead>
                                         <tr className="bg-gray-50">
+                                            {showSelectionUI && (
+                                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectAll}
+                                                        onChange={(e) => handleSelectAll(e.target.checked)}
+                                                        className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                                                    />
+                                                </th>
+                                            )}
                                             <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                                 Reference
                                             </th>
@@ -752,6 +830,16 @@ export default function TransactionsIndex({
                                     <tbody className="bg-white divide-y divide-gray-200">
                                         {transactions.data.length > 0 ? transactions.data.map((transaction) => (
                                             <tr key={transaction.id} className="hover:bg-gray-50">
+                                                {showSelectionUI && (
+                                                    <td className="px-4 py-4 whitespace-nowrap">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedTransactions.includes(transaction.id)}
+                                                            onChange={(e) => handleSelectTransaction(transaction.id, e.target.checked)}
+                                                            className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                                                        />
+                                                    </td>
+                                                )}
                                                 <td className="px-4 py-4 whitespace-nowrap">
                                                     <div className="text-sm font-medium text-gray-900">
                                                         {transaction.transaction_reference}
@@ -804,7 +892,7 @@ export default function TransactionsIndex({
                                             </tr>
                                         )) : (
                                             <tr>
-                                                <td colSpan="7" className="px-4 py-8 text-center text-gray-500">
+                                                <td colSpan={showSelectionUI ? "8" : "7"} className="px-4 py-8 text-center text-gray-500">
                                                     No transactions found
                                                 </td>
                                             </tr>
@@ -812,6 +900,52 @@ export default function TransactionsIndex({
                                     </tbody>
                                 </table>
                             </div>
+
+                            {/* PayerID Registration CTA Button */}
+                            {showSelectionUI && selectedTransactions.length > 0 && (
+                                <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center">
+                                            <div className="flex-shrink-0">
+                                                <svg className="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                                                </svg>
+                                            </div>
+                                            <div className="ml-3">
+                                                <h3 className="text-sm font-medium text-blue-800">
+                                                    {selectedTransactions.length} transaction{selectedTransactions.length !== 1 ? 's' : ''} selected
+                                                </h3>
+                                                <p className="text-sm text-blue-700">
+                                                    Register PayerID using NIN for selected transactions without tax_id
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex space-x-3">
+                                            <Button
+                                                onClick={() => {
+                                                    setSelectedTransactions([]);
+                                                    setSelectAll(false);
+                                                }}
+                                                variant="outline"
+                                                size="sm"
+                                                className="text-blue-700 border-blue-300 hover:bg-blue-100"
+                                            >
+                                                Clear Selection
+                                            </Button>
+                                            <Button
+                                                onClick={handlePayerIdRegistration}
+                                                className="bg-green-600 hover:bg-green-700 text-white"
+                                                size="sm"
+                                            >
+                                                <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                                Register PayerID using NIN
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Pagination */}
                             {transactions.links && (

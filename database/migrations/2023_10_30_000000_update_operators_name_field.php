@@ -12,14 +12,9 @@ class UpdateOperatorsNameField extends Migration
      */
     public function up(): void
     {
-        // Copy CoyRemitterName to name field for all existing operators
-        $operators = Operator::all();
-        foreach ($operators as $operator) {
-            if (empty($operator->name) && !empty($operator->CoyRemitterName)) {
-                $operator->name = $operator->CoyRemitterName;
-                $operator->save();
-            }
-        }
+        // This migration is no longer needed as the 'name' column was renamed to 'CoyRemitterName'
+        // in subsequent migrations. The data synchronization is not required.
+        // Leaving this empty to avoid conflicts with the current schema.
     }
 
     /**

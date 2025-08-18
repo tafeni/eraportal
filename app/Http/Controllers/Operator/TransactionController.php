@@ -60,13 +60,28 @@ class TransactionController extends Controller
                         break;
                 }
             })
+            ->when($request->tax_id_status, function ($query, $taxIdStatus) {
+                if ($taxIdStatus === 'with_tax_id') {
+                    $query->whereHas('taxpayer', function ($subQuery) {
+                        $subQuery->whereNotNull('tax_id');
+                    });
+                } elseif ($taxIdStatus === 'without_tax_id') {
+                    // Include transactions that either have no taxpayer OR have a taxpayer with NULL tax_id
+                    $query->where(function ($subQuery) {
+                        $subQuery->whereDoesntHave('taxpayer')
+                                 ->orWhereHas('taxpayer', function ($taxpayerQuery) {
+                                     $taxpayerQuery->whereNull('tax_id');
+                                 });
+                    });
+                }
+            })
             ->orderBy($request->sort ?? 'transaction_date', $request->direction ?? 'desc')
             ->paginate(15)
             ->withQueryString();
 
         return Inertia::render('Operator/Transactions/Index', [
             'transactions' => $transactions,
-            'filters' => $request->only(['search', 'status', 'date_from', 'date_to', 'period', 'sort', 'direction']),
+            'filters' => $request->only(['search', 'status', 'date_from', 'date_to', 'period', 'tax_id_status', 'sort', 'direction']),
             'operator' => $operator,
             'stats' => [
                 'total_winnings' => Transaction::where('operator_id', $operator->id)->sum('winning_amount'),
@@ -137,7 +152,7 @@ class TransactionController extends Controller
                 'winning_amount',
                 'bet_amount',
                 'punter_full_name',
-                'tax_id', // Make tax_id a required column
+                // tax_id is now optional
             ];
             
             // Validate headers
@@ -175,7 +190,7 @@ class TransactionController extends Controller
                     'winning_amount' => 'required|numeric|min:0',
                     'bet_amount' => 'required|numeric|min:0',
                     'punter_full_name' => 'required|string|max:255',
-                    'tax_id' => 'required|string|max:255',
+                    'tax_id' => 'nullable|string|max:255', // Made optional
                 ]);
                 
                 if ($recordValidator->fails()) {
@@ -205,8 +220,11 @@ class TransactionController extends Controller
                         continue;
                     }
                     
-                    // Look up taxpayer by tax_id
-                    $taxpayer = Taxpayer::where('tax_id', $data['tax_id'])->first();
+                    // Look up taxpayer by tax_id (if provided)
+                    $taxpayer = null;
+                    if (!empty($data['tax_id'])) {
+                        $taxpayer = Taxpayer::where('tax_id', $data['tax_id'])->first();
+                    }
                     
                     if (!$taxpayer) {
                         // Create taxpayer if not exists (same logic as TaxBillController)
@@ -216,7 +234,7 @@ class TransactionController extends Controller
                         $lastName = $nameParts[1] ?? '';
                         
                         $taxpayer = Taxpayer::create([
-                            'tax_id' => $data['tax_id'],
+                            'tax_id' => !empty($data['tax_id']) ? $data['tax_id'] : null,
                             'first_name' => $firstName,
                             'last_name' => $lastName,
                             'email' => $data['punter_email'] ?? null,
