@@ -19,13 +19,13 @@ const MainLayout = ({ children, title }) => {
     { name: 'Tax Payer ID', icon: 'identification', route: 'taxpayers.index' },
     { name: 'Operators', icon: 'office-building', route: 'operators.index' },
     { name: 'Audit & Compliance', icon: 'clipboard-check', route: 'audit.index' },
-    { name: 'Transactions', icon: 'currency-dollar', route: 'transactions.index' },
+    { name: 'Transactions', icon: 'banknotes', route: 'transactions.index' },
     { name: 'Reports', icon: 'chart-bar', route: 'reports.index' },
     { name: 'Notifications', icon: 'bell', route: 'notifications.index' },
     { name: 'Settings', icon: 'cog', route: 'settings.index' },
     { name: 'Data Analytics', icon: 'chart-pie', route: 'analytics.index' },
     { name: 'API Management', icon: 'code', route: 'api.index' },
-    { name: 'Support', icon: 'support', route: 'support.index' },
+    { name: 'Support', icon: 'support', route: 'admin.support.index' },
   ];
 
   // Wrap the route() function in a try/catch to prevent errors for undefined routes

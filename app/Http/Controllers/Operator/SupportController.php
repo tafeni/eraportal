@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Http\Controllers\Operator;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+use App\Models\SupportTicket;
+use App\Models\Operator;
+
+class SupportController extends Controller
+{
+    public function index()
+    {
+        $operator = Auth::user()->operator;
+        
+        // Get recent support tickets for this operator
+        $recentTickets = SupportTicket::where('operator_id', $operator->id)
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+
+        // Support statistics
+        $supportStats = [
+            'total_tickets' => SupportTicket::where('operator_id', $operator->id)->count(),
+            'open_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'open')->count(),
+            'resolved_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'resolved')->count(),
+            'avg_response_time' => '2 hours', // This could be calculated from actual data
+        ];
+
+        // FAQ data
+        $faqs = [
+            [
+                'category' => 'Tax Bills',
+                'question' => 'How do I generate a tax bill for my transactions?',
+                'answer' => 'Navigate to the Transactions page, select "Billed" status filter, check the transactions you want to bill, and click "Generate Tax Bill". The system will automatically calculate tax amounts and create consolidated bills.'
+            ],
+            [
+                'category' => 'Withholding Tax',
+                'question' => 'What is the WHT schedule upload feature?',
+                'answer' => 'The WHT (Withholding Tax) schedule upload allows you to submit selected billed transactions to the government WHT API for compliance reporting. Select billed transactions and click "WHT Schedule Upload" to submit.'
+            ],
+            [
+                'category' => 'Reports',
+                'question' => 'How can I access my monthly and annual reports?',
+                'answer' => 'Go to the Reports section where you can view Monthly Summary, Tax Compliance, and Annual Overview reports. These provide detailed insights into your tax collection and compliance status.'
+            ],
+            [
+                'category' => 'Payments',
+                'question' => 'How do I pay my tax bills?',
+                'answer' => 'On the Tax Bills page, click the "Pay Now" button next to any unpaid bill. This will open the payment gateway where you can complete your payment securely.'
+            ],
+            [
+                'category' => 'Account',
+                'question' => 'How do I update my operator information?',
+                'answer' => 'Visit your Profile section to update your company information, contact details, and other account settings. Make sure to keep your information current for compliance purposes.'
+            ],
+            [
+                'category' => 'Technical',
+                'question' => 'What should I do if I encounter an error?',
+                'answer' => 'If you encounter any technical issues, please create a support ticket with detailed information about the error, including screenshots if possible. Our technical team will assist you promptly.'
+            ]
+        ];
+
+        // Quick actions
+        $quickActions = [
+            [
+                'title' => 'Create Support Ticket',
+                'description' => 'Report an issue or request assistance',
+                'icon' => 'ticket',
+                'route' => 'operator.support.tickets.create',
+                'color' => 'blue'
+            ],
+            [
+                'title' => 'View Documentation',
+                'description' => 'Access user guides and tutorials',
+                'icon' => 'book-open',
+                'route' => '#',
+                'color' => 'green'
+            ],
+            [
+                'title' => 'Contact Support',
+                'description' => 'Get in touch with our support team',
+                'icon' => 'phone',
+                'route' => '#',
+                'color' => 'purple'
+            ],
+            [
+                'title' => 'System Status',
+                'description' => 'Check current system status',
+                'icon' => 'activity',
+                'route' => '#',
+                'color' => 'orange'
+            ]
+        ];
+
+        return Inertia::render('Operator/Support/Index', [
+            'operator' => $operator,
+            'recentTickets' => $recentTickets,
+            'supportStats' => $supportStats,
+            'faqs' => $faqs,
+            'quickActions' => $quickActions
+        ]);
+    }
+
+    public function create()
+    {
+        $operator = Auth::user()->operator;
+        
+        return Inertia::render('Operator/Support/CreateTicket', [
+            'operator' => $operator
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $operator = Auth::user()->operator;
+        
+        $request->validate([
+            'subject' => 'required|string|max:255',
+            'category' => 'required|string|in:technical,billing,account,general',
+            'priority' => 'required|string|in:low,medium,high,urgent',
+            'description' => 'required|string|min:10',
+            'attachments.*' => 'nullable|file|max:10240' // 10MB max per file
+        ]);
+
+        $ticket = SupportTicket::create([
+            'operator_id' => $operator->id,
+            'subject' => $request->subject,
+            'category' => $request->category,
+            'priority' => $request->priority,
+            'description' => $request->description,
+            'status' => 'open',
+            'ticket_number' => 'TKT-' . strtoupper(uniqid())
+        ]);
+
+        // Handle file attachments if any
+        if ($request->hasFile('attachments')) {
+            foreach ($request->file('attachments') as $file) {
+                $path = $file->store('support-attachments', 'public');
+                $ticket->attachments()->create([
+                    'filename' => $file->getClientOriginalName(),
+                    'path' => $path,
+                    'size' => $file->getSize()
+                ]);
+            }
+        }
+
+        // Send notification email (optional)
+        // Mail::to('support@gtproportal.com')->send(new NewSupportTicket($ticket));
+
+        return redirect()->route('operator.support.tickets.show', $ticket)
+            ->with('success', 'Support ticket created successfully. Ticket #' . $ticket->ticket_number);
+    }
+
+    public function show(SupportTicket $ticket)
+    {
+        $operator = Auth::user()->operator;
+        
+        // Ensure the ticket belongs to the current operator
+        if ($ticket->operator_id !== $operator->id) {
+            abort(403, 'Unauthorized access to support ticket.');
+        }
+
+        $ticket->load(['attachments', 'responses.user']);
+
+        return Inertia::render('Operator/Support/ShowTicket', [
+            'ticket' => $ticket,
+            'operator' => $operator
+        ]);
+    }
+}

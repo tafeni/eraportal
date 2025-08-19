@@ -9,7 +9,6 @@ import {
     User,
     FileText,
     Calendar,
-    DollarSign,
     Download,
     Send,
     Eye,
@@ -20,6 +19,7 @@ import {
     Receipt,
     CreditCard
 } from 'lucide-react';
+import NairaIcon from '@/Components/NairaIcon';
 
 export default function TaxBillShow({ 
     auth, 

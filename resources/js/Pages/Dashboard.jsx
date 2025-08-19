@@ -4,7 +4,6 @@ import MainLayout from '../Layouts/MainLayout';
 
 // Import icons from Lucide React for consistent styling
 import { 
-  DollarSign, 
   Building, 
   Users, 
   CheckCircle, 
@@ -13,6 +12,7 @@ import {
   BarChart2, 
   Activity 
 } from 'lucide-react';
+import NairaIcon from '@/Components/NairaIcon';
 
 // Enhanced StatCard with gradient background and better styling
 const StatCard = ({ title, value, icon, color, secondaryColor }) => (
@@ -43,7 +43,7 @@ const TransactionItem = ({ transaction }) => (
     <div className="flex items-center space-x-4">
       <div className="flex-shrink-0">
         <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-          <DollarSign className="h-5 w-5 text-primary-600" />
+          <NairaIcon className="h-5 w-5 text-primary-600" />
         </div>
       </div>
       <div className="flex-1 min-w-0">
@@ -117,7 +117,7 @@ const Dashboard = ({ stats, recentTransactions, topOperators, monthlyCollection 
           <StatCard 
             title="Total Tax Collected" 
             value={`₦${safeStats.totalTaxCollected}`}
-            icon={<DollarSign />} 
+            icon={<NairaIcon />} 
             color="from-green-500" 
             secondaryColor="to-green-700" 
           />
@@ -168,7 +168,7 @@ const Dashboard = ({ stats, recentTransactions, topOperators, monthlyCollection 
               </div>
             ) : (
               <div className="text-center py-10">
-                <DollarSign className="mx-auto h-12 w-12 text-gray-300" />
+                <NairaIcon className="mx-auto h-12 w-12 text-gray-300" />
                 <p className="mt-2 text-gray-500">No recent transactions</p>
                 <button className="mt-3 px-4 py-2 bg-primary-600 text-white rounded-md text-sm hover:bg-primary-700 transition-colors">
                   Create Transaction

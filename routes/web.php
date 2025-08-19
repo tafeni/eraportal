@@ -13,9 +13,10 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\RevenueCodeController;
 use App\Http\Controllers\AgencyCodeController;
-use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\ApiController;
-use App\Http\Controllers\SupportController;
+use App\Http\Controllers\Operator\SupportController;
+use App\Http\Controllers\Admin\SupportController as AdminSupportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
 use App\Http\Controllers\Operator\TransactionController as OperatorTransactionController;
@@ -174,6 +175,7 @@ Route::middleware(['auth'])->group(function () {
     // Data Analytics
     Route::prefix('analytics')->group(function () {
         Route::get('/', [AnalyticsController::class, 'index'])->name('analytics.index');
+        Route::get('/export', [AnalyticsController::class, 'export'])->name('analytics.export');
         Route::get('/revenue', [AnalyticsController::class, 'revenue'])->name('analytics.revenue');
         Route::get('/operators', [AnalyticsController::class, 'operators'])->name('analytics.operators');
         Route::get('/compliance', [AnalyticsController::class, 'compliance'])->name('analytics.compliance');
@@ -187,13 +189,17 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/keys/{key}', [ApiController::class, 'revokeKey'])->name('api.keys.revoke');
     });
 
-    // Support
-    Route::prefix('support')->group(function () {
-        Route::get('/', [SupportController::class, 'index'])->name('support.index');
-        Route::get('/tickets/create', [SupportController::class, 'create'])->name('support.tickets.create');
-        Route::post('/tickets', [SupportController::class, 'store'])->name('support.tickets.store');
-        Route::get('/tickets/{ticket}', [SupportController::class, 'show'])->name('support.tickets.show');
+    // Admin Support Management
+    Route::prefix('admin/support')->group(function () {
+        Route::get('/', [AdminSupportController::class, 'index'])->name('admin.support.index');
+        Route::get('/analytics', [AdminSupportController::class, 'analytics'])->name('admin.support.analytics');
+        Route::get('/export', [AdminSupportController::class, 'export'])->name('admin.support.export');
+        Route::get('/{ticket}', [AdminSupportController::class, 'show'])->name('admin.support.show');
+        Route::put('/{ticket}', [AdminSupportController::class, 'update'])->name('admin.support.update');
+        Route::post('/{ticket}/response', [AdminSupportController::class, 'addResponse'])->name('admin.support.add-response');
+        Route::post('/bulk-update', [AdminSupportController::class, 'bulkUpdate'])->name('admin.support.bulk-update');
     });
+
 
     // User profile routes
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
@@ -322,6 +328,7 @@ Route::middleware(['auth', 'operator'])->group(function () {
     Route::post('/operator/transactions/bulk-upload', [OperatorTransactionController::class, 'bulkUpload'])->name('operator.transactions.bulk-upload');
     Route::post('/operator/transactions/validate-taxpayer', [OperatorTransactionController::class, 'validateTaxpayer'])->name('operator.transactions.validate-taxpayer');
     Route::post('/operator/transactions/register-payerid', [OperatorTransactionController::class, 'registerPayerId'])->name('operator.transactions.register-payerid');
+    Route::post('/operator/transactions/submit-wht', [OperatorTransactionController::class, 'submitWithholdingTax'])->name('operator.transactions.submit-wht');
     
     // Tax Bills
     Route::get('/operator/tax-bills', [OperatorTaxBillController::class, 'index'])->name('operator.tax-bills.index');
@@ -352,4 +359,13 @@ Route::middleware(['auth', 'operator'])->group(function () {
     Route::get('/operator/reports/tax-bills', [OperatorReportController::class, 'taxBills'])->name('operator.reports.tax-bills');
     Route::post('/operator/reports/generate', [OperatorReportController::class, 'generate'])->name('operator.reports.generate');
     Route::post('/operator/reports/export', [OperatorReportController::class, 'export'])->name('operator.reports.export');
+    Route::get('/operator/reports/monthly-summary', [OperatorReportController::class, 'monthlySummary'])->name('operator.reports.monthly-summary');
+    Route::get('/operator/reports/tax-compliance', [OperatorReportController::class, 'taxCompliance'])->name('operator.reports.tax-compliance');
+    Route::get('/operator/reports/annual-overview', [OperatorReportController::class, 'annualOverview'])->name('operator.reports.annual-overview');
+    
+    // Support
+    Route::get('/operator/support', [SupportController::class, 'index'])->name('operator.support.index');
+    Route::get('/operator/support/tickets/create', [SupportController::class, 'create'])->name('operator.support.tickets.create');
+    Route::post('/operator/support/tickets', [SupportController::class, 'store'])->name('operator.support.tickets.store');
+    Route::get('/operator/support/tickets/{ticket}', [SupportController::class, 'show'])->name('operator.support.tickets.show');
 });

@@ -370,9 +370,11 @@ export default function Index({ auth, operator, stats, chartData }) {
                 <p>View a summary of all transactions and tax collections for the current month.</p>
               </CardContent>
               <CardFooter>
-                <Button variant="outline" size="sm" className="w-full">
-                  <FileText className="h-4 w-4 mr-2" />
-                  View Report
+                <Button variant="outline" size="sm" className="w-full" asChild>
+                  <Link href={route('operator.reports.monthly-summary')}>
+                    <FileText className="h-4 w-4 mr-2" />
+                    View Report
+                  </Link>
                 </Button>
               </CardFooter>
             </Card>
@@ -389,9 +391,11 @@ export default function Index({ auth, operator, stats, chartData }) {
                 <p>Check your current tax compliance status and any pending obligations.</p>
               </CardContent>
               <CardFooter>
-                <Button variant="outline" size="sm" className="w-full">
-                  <FileText className="h-4 w-4 mr-2" />
-                  View Report
+                <Button variant="outline" size="sm" className="w-full" asChild>
+                  <Link href={route('operator.reports.tax-compliance')}>
+                    <FileText className="h-4 w-4 mr-2" />
+                    View Report
+                  </Link>
                 </Button>
               </CardFooter>
             </Card>
@@ -408,9 +412,11 @@ export default function Index({ auth, operator, stats, chartData }) {
                 <p>Comprehensive annual report showing year-to-date performance metrics.</p>
               </CardContent>
               <CardFooter>
-                <Button variant="outline" size="sm" className="w-full">
-                  <Download className="h-4 w-4 mr-2" />
-                  Export Report
+                <Button variant="outline" size="sm" className="w-full" asChild>
+                  <Link href={route('operator.reports.annual-overview')}>
+                    <Download className="h-4 w-4 mr-2" />
+                    View Report
+                  </Link>
                 </Button>
               </CardFooter>
             </Card>

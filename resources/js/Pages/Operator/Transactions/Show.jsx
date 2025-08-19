@@ -22,17 +22,10 @@ import {
     AlertTriangle,
     History,
     TrendingUp,
-    DollarSign,
     ChevronLeft,
     ChevronRight
 } from 'lucide-react';
-
-// Custom Naira Icon Component
-const NairaIcon = ({ className = "h-5 w-5" }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-        <path d="M7 4V8H5V10H7V14H5V16H7V20H9V16H11.5L15 20H17.5L13.5 15.5H15V13.5H12.5L15 10H17.5L13.5 6H11.5L9 9.5V4H7ZM9 11.5V10H11L9 11.5ZM9 14V12.5L11 14H9Z"/>
-    </svg>
-);
+import NairaIcon from '@/Components/NairaIcon';
 
 export default function TransactionShow({
     auth,

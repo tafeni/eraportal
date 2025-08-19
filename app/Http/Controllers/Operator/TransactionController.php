@@ -594,4 +594,83 @@ class TransactionController extends Controller
 
         return response()->json($response);
     }
+
+    /**
+     * Submit selected transactions to Withholding Tax API
+     */
+    public function submitWithholdingTax(Request $request)
+    {
+        $user = Auth::user();
+        
+        if (!$user->isOperator()) {
+            abort(403, 'Access denied.');
+        }
+
+        $operator = $user->operator;
+
+        // Validate request
+        $validator = Validator::make($request->all(), [
+            'transaction_ids' => 'required|array|min:1',
+            'transaction_ids.*' => 'required|integer|exists:transactions,id'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Invalid transaction IDs provided',
+                'details' => $validator->errors()
+            ], 400);
+        }
+
+        $transactionIds = $request->transaction_ids;
+
+        // Verify transactions belong to the operator and are billed
+        $transactions = Transaction::with('taxpayer')
+            ->where('operator_id', $operator->id)
+            ->whereIn('id', $transactionIds)
+            ->where('status', 'billed')
+            ->get();
+
+        if ($transactions->count() !== count($transactionIds)) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Some transactions are not found, not owned by you, or not in billed status'
+            ], 400);
+        }
+
+        try {
+            // Use the WithholdingTaxService to submit batch transactions
+            $whtService = new \App\Services\WithholdingTaxService();
+            $results = $whtService->submitBatchTransactions($transactionIds, $operator);
+
+            Log::info('WHT Batch Submission Results', [
+                'operator_id' => $operator->id,
+                'results' => $results
+            ]);
+
+            $message = "WHT submission initiated for {$results['submitted']} transaction(s).";
+            if ($results['failed'] > 0) {
+                $message .= " {$results['failed']} transaction(s) failed validation.";
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'results' => $results
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('WHT Batch Submission Error', [
+                'operator_id' => $operator->id,
+                'transaction_ids' => $transactionIds,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'error' => 'Failed to initiate WHT submission: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

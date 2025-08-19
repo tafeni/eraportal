@@ -127,8 +127,72 @@ export default function TransactionsIndex({
         }
     };
 
-    // Check if we should show selection UI (only when filtering for without_tax_id)
-    const showSelectionUI = taxIdFilter === 'without_tax_id';
+    // Check if we should show selection UI (only when filtering for billed status)
+    const showSelectionUI = statusFilter === 'billed';
+
+    // Handle WHT Submission
+    const handleWhtSubmission = async () => {
+        const selectedTransactionData = transactions.data.filter(transaction => 
+            selectedTransactions.includes(transaction.id)
+        );
+        
+        // Validate that selected transactions have tax_id
+        const transactionsWithoutTaxId = selectedTransactionData.filter(transaction => 
+            !transaction.tax_id && !transaction.taxpayer?.tax_id
+        );
+        
+        if (transactionsWithoutTaxId.length > 0) {
+            alert(`${transactionsWithoutTaxId.length} selected transaction(s) do not have Tax ID. Please ensure all selected transactions have Tax ID before proceeding.`);
+            return;
+        }
+        
+        // Confirm submission
+        const confirmMessage = `Are you sure you want to submit ${selectedTransactions.length} transaction(s) to the Withholding Tax API?\n\nThis action will process the transactions and cannot be undone.`;
+        if (!confirm(confirmMessage)) {
+            return;
+        }
+        
+        try {
+            const response = await axios.post(route('operator.transactions.submit-wht'), {
+                transaction_ids: selectedTransactions
+            }, {
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            });
+
+            if (response.data.success) {
+                let message = response.data.message;
+                
+                if (response.data.results && response.data.results.errors && response.data.results.errors.length > 0) {
+                    message += `\n\nValidation Errors:\n${response.data.results.errors.join('\n')}`;
+                }
+                
+                alert(message);
+                
+                // Clear selections after successful submission
+                setSelectedTransactions([]);
+                setSelectAll(false);
+                
+                // Optionally refresh the page to show updated data
+                router.reload();
+            } else {
+                alert(`Error: ${response.data.error}`);
+            }
+        } catch (error) {
+            console.error('WHT Submission Error:', error);
+            
+            let errorMessage = 'Failed to submit transactions to WHT API. Please try again.';
+            
+            if (error.response?.data?.error) {
+                errorMessage = error.response.data.error;
+            } else if (error.response?.data?.details) {
+                errorMessage += '\n\nDetails: ' + JSON.stringify(error.response.data.details);
+            }
+            
+            alert(errorMessage);
+        }
+    };
 
     // Handle PayerID Registration
     const handlePayerIdRegistration = async () => {
@@ -945,22 +1009,20 @@ export default function TransactionsIndex({
                                 </table>
                             </div>
 
-                            {/* PayerID Registration CTA Button */}
+                            {/* WHT Schedule Upload CTA Button */}
                             {showSelectionUI && selectedTransactions.length > 0 && (
-                                <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                                <div className="mt-6 p-4 bg-purple-50 border border-purple-200 rounded-lg">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center">
                                             <div className="flex-shrink-0">
-                                                <svg className="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                                                </svg>
+                                                <FileText className="h-5 w-5 text-purple-400" />
                                             </div>
                                             <div className="ml-3">
-                                                <h3 className="text-sm font-medium text-blue-800">
-                                                    {selectedTransactions.length} transaction{selectedTransactions.length !== 1 ? 's' : ''} selected
+                                                <h3 className="text-sm font-medium text-purple-800">
+                                                    {selectedTransactions.length} billed transaction{selectedTransactions.length !== 1 ? 's' : ''} selected
                                                 </h3>
-                                                <p className="text-sm text-blue-700">
-                                                    Register PayerID using NIN for selected transactions without tax_id
+                                                <p className="text-sm text-purple-700">
+                                                    Upload WHT schedule for selected billed transactions
                                                 </p>
                                             </div>
                                         </div>
@@ -972,19 +1034,17 @@ export default function TransactionsIndex({
                                                 }}
                                                 variant="outline"
                                                 size="sm"
-                                                className="text-blue-700 border-blue-300 hover:bg-blue-100"
+                                                className="text-purple-700 border-purple-300 hover:bg-purple-100"
                                             >
                                                 Clear Selection
                                             </Button>
                                             <Button
-                                                onClick={handlePayerIdRegistration}
-                                                className="bg-green-600 hover:bg-green-700 text-white"
+                                                onClick={handleWhtSubmission}
+                                                className="bg-purple-600 hover:bg-purple-700 text-white"
                                                 size="sm"
                                             >
-                                                <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                </svg>
-                                                Register PayerID using NIN
+                                                <Upload className="h-4 w-4 mr-2" />
+                                                WHT schedule upload
                                             </Button>
                                         </div>
                                     </div>

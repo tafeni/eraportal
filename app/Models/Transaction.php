@@ -27,6 +27,10 @@ class Transaction extends Model
         'transaction_date',
         'status',
         'tax_bill_id',
+        'wht_status',
+        'wht_response',
+        'wht_receipt_url',
+        'wht_submitted_at',
     ];
 
     protected $casts = [
@@ -34,6 +38,8 @@ class Transaction extends Model
         'bet_amount' => 'decimal:2',
         'winning_amount' => 'decimal:2',
         'tax_amount' => 'decimal:2',
+        'wht_response' => 'array',
+        'wht_submitted_at' => 'datetime',
     ];
 
     /**
