@@ -127,8 +127,8 @@ export default function TransactionsIndex({
         }
     };
 
-    // Check if we should show selection UI (only when filtering for billed status)
-    const showSelectionUI = statusFilter === 'billed';
+    // Check if we should show selection UI (for both billed transactions and without tax ID)
+    const showSelectionUI = statusFilter === 'billed' || taxIdFilter === 'without_tax_id';
 
     // Handle WHT Submission
     const handleWhtSubmission = async () => {
@@ -1009,8 +1009,8 @@ export default function TransactionsIndex({
                                 </table>
                             </div>
 
-                            {/* WHT Schedule Upload CTA Button */}
-                            {showSelectionUI && selectedTransactions.length > 0 && (
+                            {/* WHT Schedule Upload CTA Button - Only for Billed transactions */}
+                            {statusFilter === 'billed' && selectedTransactions.length > 0 && (
                                 <div className="mt-6 p-4 bg-purple-50 border border-purple-200 rounded-lg">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center">
@@ -1045,6 +1045,48 @@ export default function TransactionsIndex({
                                             >
                                                 <Upload className="h-4 w-4 mr-2" />
                                                 WHT schedule upload
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* PayerID Registration CTA Button - Only for Without Tax ID transactions */}
+                            {taxIdFilter === 'without_tax_id' && selectedTransactions.length > 0 && (
+                                <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center">
+                                            <div className="flex-shrink-0">
+                                                <Users className="h-5 w-5 text-blue-400" />
+                                            </div>
+                                            <div className="ml-3">
+                                                <h3 className="text-sm font-medium text-blue-800">
+                                                    {selectedTransactions.length} transaction{selectedTransactions.length !== 1 ? 's' : ''} without Tax ID selected
+                                                </h3>
+                                                <p className="text-sm text-blue-700">
+                                                    Register PayerID using NIN for selected transactions
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex space-x-3">
+                                            <Button
+                                                onClick={() => {
+                                                    setSelectedTransactions([]);
+                                                    setSelectAll(false);
+                                                }}
+                                                variant="outline"
+                                                size="sm"
+                                                className="text-blue-700 border-blue-300 hover:bg-blue-100"
+                                            >
+                                                Clear Selection
+                                            </Button>
+                                            <Button
+                                                onClick={handlePayerIdRegistration}
+                                                className="bg-blue-600 hover:bg-blue-700 text-white"
+                                                size="sm"
+                                            >
+                                                <Users className="h-4 w-4 mr-2" />
+                                                Register PayerID using NIN
                                             </Button>
                                         </div>
                                     </div>
