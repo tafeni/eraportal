@@ -10,14 +10,14 @@ import {
     FileText,
     Calendar,
     Download,
-    Send,
     Eye,
     CheckCircle,
     XCircle,
     Clock,
     AlertTriangle,
     Receipt,
-    CreditCard
+    CreditCard,
+    Wrench
 } from 'lucide-react';
 import NairaIcon from '@/Components/NairaIcon';
 
@@ -28,6 +28,7 @@ export default function TaxBillShow({
     transactions 
 }) {
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isRepairing, setIsRepairing] = useState(false);
 
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat('en-NG', {
@@ -73,7 +74,7 @@ export default function TaxBillShow({
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `tax-bill-${taxBill.bill_number}.pdf`;
+                a.download = `tax-bill-${taxBill.bill_reference}.pdf`;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
@@ -88,10 +89,11 @@ export default function TaxBillShow({
         }
     };
 
-    const sendBill = async () => {
-        setIsProcessing(true);
+
+    const repairTransactions = async () => {
+        setIsRepairing(true);
         try {
-            const response = await fetch(route('operator.tax-bills.send', taxBill.id), {
+            const response = await fetch(route('operator.tax-bills.repair', taxBill.id), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -102,16 +104,194 @@ export default function TaxBillShow({
             const result = await response.json();
             
             if (result.success) {
-                alert('Tax bill sent successfully!');
+                alert(`Success! Linked ${result.transactions_linked} transactions to this tax bill. Total tax amount: ${formatCurrency(result.updated_bill_total)}`);
                 router.reload();
             } else {
-                alert(`Failed to send bill: ${result.message}`);
+                alert(`Failed to repair transactions: ${result.message}`);
             }
         } catch (error) {
-            alert('Failed to send bill. Please try again.');
+            alert('Failed to repair transactions. Please try again.');
         } finally {
-            setIsProcessing(false);
+            setIsRepairing(false);
         }
+    };
+
+    const printBill = () => {
+        // Debug operator data
+        console.log('Operator data for print:', operator);
+        console.log('Tax bill data for print:', taxBill);
+        
+        // Ensure we have operator data with fallbacks
+        const operatorName = operator?.name || operator?.CoyRemitterName || operator?.company_name || 'Unknown Operator';
+        const operatorRC = operator?.rc_number || operator?.registration_number || 'N/A';
+        
+        // Create print-friendly content
+        const printContent = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Tax Bill ${taxBill.bill_reference}</title>
+                <style>
+                    @media print {
+                        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+                        .no-print { display: none !important; }
+                        .print-header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 20px; }
+                        .print-section { margin-bottom: 25px; }
+                        .print-section h3 { color: #000; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
+                        .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+                        .print-field { margin-bottom: 10px; }
+                        .print-field label { font-weight: bold; display: block; margin-bottom: 2px; }
+                        .print-field value { display: block; }
+                        .print-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                        .print-table th, .print-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        .print-table th { background-color: #f5f5f5; font-weight: bold; }
+                        .print-amount { font-size: 1.2em; font-weight: bold; color: #000; }
+                        .print-status { padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+                        .status-paid { background-color: #d4edda; color: #155724; }
+                        .status-pending { background-color: #fff3cd; color: #856404; }
+                        .status-overdue { background-color: #f8d7da; color: #721c24; }
+                    }
+                    @page { margin: 1in; }
+                </style>
+            </head>
+            <body>
+                <div class="print-header">
+                    <h1>TAX BILL</h1>
+                    <h2>${taxBill.bill_reference}</h2>
+                    <p><strong>Operator:</strong> ${operatorName}</p>
+                    <p><strong>RC Number:</strong> ${operatorRC}</p>
+                </div>
+
+                <div class="print-section">
+                    <h3>Bill Information</h3>
+                    <div class="print-grid">
+                        <div>
+                            <div class="print-field">
+                                <label>Bill Reference:</label>
+                                <value>${taxBill.bill_reference}</value>
+                            </div>
+                            <div class="print-field">
+                                <label>Issue Date:</label>
+                                <value>${new Date(taxBill.created_at).toLocaleDateString()}</value>
+                            </div>
+                            <div class="print-field">
+                                <label>Due Date:</label>
+                                <value>${new Date(taxBill.due_date).toLocaleDateString()}</value>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="print-field">
+                                <label>Status:</label>
+                                <value class="print-status status-${taxBill.status}">${taxBill.status.toUpperCase()}</value>
+                            </div>
+                            <div class="print-field">
+                                <label>Tax Amount:</label>
+                                <value class="print-amount">${formatCurrency(taxBill.total_amount)}</value>
+                            </div>
+                            <div class="print-field">
+                                <label>Period:</label>
+                                <value>${taxBill.period_start && taxBill.period_end 
+                                    ? `${new Date(taxBill.period_start).toLocaleDateString()} - ${new Date(taxBill.period_end).toLocaleDateString()}`
+                                    : 'N/A'
+                                }</value>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                ${taxBill.taxpayer ? `
+                <div class="print-section">
+                    <h3>Taxpayer Information</h3>
+                    <div class="print-grid">
+                        <div>
+                            <div class="print-field">
+                                <label>Full Name:</label>
+                                <value>${taxBill.taxpayer.first_name} ${taxBill.taxpayer.last_name}</value>
+                            </div>
+                            <div class="print-field">
+                                <label>Tax ID:</label>
+                                <value>${taxBill.taxpayer.tax_id}</value>
+                            </div>
+                            <div class="print-field">
+                                <label>Email:</label>
+                                <value>${taxBill.taxpayer.email || 'N/A'}</value>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="print-field">
+                                <label>Phone:</label>
+                                <value>${taxBill.taxpayer.telephone || 'N/A'}</value>
+                            </div>
+                            <div class="print-field">
+                                <label>BVN:</label>
+                                <value>${taxBill.taxpayer.bvn || 'N/A'}</value>
+                            </div>
+                            <div class="print-field">
+                                <label>NIN:</label>
+                                <value>${taxBill.taxpayer.nin || 'N/A'}</value>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                ` : `
+                <div class="print-section">
+                    <h3>Consolidated Tax Bill</h3>
+                    <p>This bill covers multiple taxpayers. Individual taxpayer details are listed in the transactions below.</p>
+                </div>
+                `}
+
+                ${transactions && transactions.length > 0 ? `
+                <div class="print-section">
+                    <h3>Transaction Details</h3>
+                    <table class="print-table">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Date</th>
+                                <th>Taxpayer</th>
+                                <th>Winning Amount</th>
+                                <th>Tax Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${transactions.map(transaction => `
+                                <tr>
+                                    <td>${transaction.transaction_reference}</td>
+                                    <td>${new Date(transaction.transaction_date).toLocaleDateString()}</td>
+                                    <td>${transaction.taxpayer ? `${transaction.taxpayer.first_name} ${transaction.taxpayer.last_name}` : 'N/A'}</td>
+                                    <td>${formatCurrency(transaction.winning_amount)}</td>
+                                    <td>${formatCurrency(transaction.tax_amount)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                        <tfoot>
+                            <tr style="font-weight: bold; background-color: #f5f5f5;">
+                                <td colspan="4">Total Tax Amount:</td>
+                                <td>${formatCurrency(transactions.reduce((sum, t) => sum + parseFloat(t.tax_amount || 0), 0))}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                ` : ''}
+
+                <div class="print-section" style="margin-top: 40px; text-align: center; font-size: 0.9em; color: #666;">
+                    <p>This is a computer-generated tax bill. No signature is required.</p>
+                    <p>Generated on: ${new Date().toLocaleString()}</p>
+                </div>
+            </body>
+            </html>
+        `;
+
+        // Open print window
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(printContent);
+        printWindow.document.close();
+        
+        // Wait for content to load then print
+        printWindow.onload = () => {
+            printWindow.print();
+            printWindow.close();
+        };
     };
 
     return (
@@ -129,13 +309,13 @@ export default function TaxBillShow({
                             Tax Bill Details
                         </h2>
                         <p className="text-sm text-gray-600 mt-1">
-                            {taxBill.bill_number}
+                            {taxBill.bill_reference}
                         </p>
                     </div>
                 </div>
             }
         >
-            <Head title={`Tax Bill ${taxBill.bill_number}`} />
+            <Head title={`Tax Bill ${taxBill.bill_reference}`} />
 
             <div className="py-12">
                 <div className="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
@@ -181,7 +361,7 @@ export default function TaxBillShow({
                                 <div className="space-y-4">
                                     <div>
                                         <label className="text-sm font-medium text-gray-500">Bill Number</label>
-                                        <p className="text-lg font-semibold text-gray-900 font-mono">{taxBill.bill_number}</p>
+                                        <p className="text-lg font-semibold text-gray-900 font-mono">{taxBill.bill_reference}</p>
                                     </div>
                                     <div>
                                         <label className="text-sm font-medium text-gray-500">Issue Date</label>
@@ -198,7 +378,7 @@ export default function TaxBillShow({
                                 <div className="space-y-4">
                                     <div>
                                         <label className="text-sm font-medium text-gray-500">Tax Amount</label>
-                                        <p className="text-2xl font-bold text-green-600">{formatCurrency(taxBill.tax_amount)}</p>
+                                        <p className="text-2xl font-bold text-green-600">{formatCurrency(taxBill.total_amount)}</p>
                                     </div>
                                     <div>
                                         <label className="text-sm font-medium text-gray-500">Period</label>
@@ -449,18 +629,22 @@ export default function TaxBillShow({
                                     {isProcessing ? 'Downloading...' : 'Download PDF'}
                                 </Button>
                                 
-                                {taxBill.status === 'pending' && (
+
+                                {(!transactions || transactions.length === 0) && (
                                     <Button 
-                                        onClick={sendBill}
-                                        disabled={isProcessing}
-                                        className="bg-green-600 hover:bg-green-700"
+                                        onClick={repairTransactions}
+                                        disabled={isRepairing}
+                                        className="bg-orange-600 hover:bg-orange-700"
                                     >
-                                        <Send className="h-4 w-4 mr-2" />
-                                        {isProcessing ? 'Sending...' : 'Send to Taxpayer'}
+                                        <Wrench className="h-4 w-4 mr-2" />
+                                        {isRepairing ? 'Repairing...' : 'Repair Transactions'}
                                     </Button>
                                 )}
 
-                                <Button variant="outline">
+                                <Button 
+                                    onClick={printBill}
+                                    variant="outline"
+                                >
                                     <FileText className="h-4 w-4 mr-2" />
                                     Print Bill
                                 </Button>

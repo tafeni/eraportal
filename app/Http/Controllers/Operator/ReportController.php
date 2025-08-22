@@ -15,23 +15,100 @@ class ReportController extends Controller
     /**
      * Display the operator reports page.
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
         $operator = $user->operator;
         
-        // Get operator stats
-        $totalTransactions = Transaction::where('operator_id', $operator->id)->count();
-        $totalWinnings = Transaction::where('operator_id', $operator->id)->sum('winning_amount');
-        $totalTaxCollected = Transaction::where('operator_id', $operator->id)->sum('tax_amount');
-        $pendingBills = TaxBill::where('operator_id', $operator->id)
-            ->where('status', 'pending')
-            ->count();
+        // Get filter parameters
+        $dateFrom = $request->input('date_from');
+        $dateTo = $request->input('date_to');
+        $transactionStatus = $request->input('transaction_status', 'all');
+        $billStatus = $request->input('bill_status', 'all');
         
-        // Get monthly transaction data for charts
-        $monthlyData = Transaction::where('operator_id', $operator->id)
-            ->whereRaw('EXTRACT(YEAR FROM transaction_date) = ?', [Carbon::now()->year])
-            ->selectRaw('EXTRACT(MONTH FROM transaction_date) as month, COUNT(*) as count, SUM(winning_amount) as winnings, SUM(tax_amount) as tax')
+        // Build base transaction query with operator filter
+        $transactionQuery = Transaction::where('operator_id', $operator->id);
+        
+        // Apply date filters if provided
+        if ($dateFrom && $dateTo) {
+            $transactionQuery->whereBetween('transaction_date', [$dateFrom, $dateTo]);
+        }
+        
+        // Apply transaction status filter
+        if ($transactionStatus !== 'all') {
+            $transactionQuery->where('status', $transactionStatus);
+        }
+        
+        // Build base tax bill query with operator filter
+        $billQuery = TaxBill::where('operator_id', $operator->id);
+        
+        // Apply date filters to bills if provided
+        if ($dateFrom && $dateTo) {
+            $billQuery->whereBetween('created_at', [$dateFrom, $dateTo]);
+        }
+        
+        // Apply bill status filter
+        if ($billStatus !== 'all') {
+            if ($billStatus === 'overdue') {
+                $billQuery->where('status', 'pending')
+                         ->where('created_at', '<', Carbon::now()->subDays(30));
+            } else {
+                $billQuery->where('status', $billStatus);
+            }
+        }
+        
+        // Get filtered stats
+        $totalTransactions = (clone $transactionQuery)->count();
+        $totalWinnings = (clone $transactionQuery)->sum('winning_amount');
+        $totalTaxCollected = (clone $transactionQuery)->sum('tax_amount');
+        $totalStakeValue = (clone $transactionQuery)->sum('bet_amount');
+        
+        // Get filtered bill stats
+        $totalBillsCount = (clone $billQuery)->count();
+        $totalBillsValue = (clone $billQuery)->sum('total_amount');
+        
+        // Get specific bill status counts
+        $paidBillsQuery = clone $billQuery;
+        $pendingBillsQuery = clone $billQuery;
+        
+        if ($billStatus === 'all') {
+            $paidBillsValue = $paidBillsQuery->where('status', 'paid')->sum('total_amount');
+            $pendingBillsValue = $pendingBillsQuery->where('status', 'pending')->sum('total_amount');
+            $pendingBills = $pendingBillsQuery->where('status', 'pending')->count();
+        } elseif ($billStatus === 'paid') {
+            $paidBillsValue = $paidBillsQuery->sum('total_amount');
+            $pendingBillsValue = 0;
+            $pendingBills = 0;
+        } elseif ($billStatus === 'pending') {
+            $paidBillsValue = 0;
+            $pendingBillsValue = $pendingBillsQuery->sum('total_amount');
+            $pendingBills = $pendingBillsQuery->count();
+        } elseif ($billStatus === 'overdue') {
+            $paidBillsValue = 0;
+            $pendingBillsValue = $pendingBillsQuery->sum('total_amount');
+            $pendingBills = $pendingBillsQuery->count();
+        } else {
+            $paidBillsValue = $paidBillsQuery->where('status', 'paid')->sum('total_amount');
+            $pendingBillsValue = $pendingBillsQuery->where('status', 'pending')->sum('total_amount');
+            $pendingBills = $pendingBillsQuery->where('status', 'pending')->count();
+        }
+        
+        // Get monthly transaction data for charts (apply filters to chart data too)
+        $chartQuery = Transaction::where('operator_id', $operator->id);
+        
+        // Apply filters to chart data
+        if ($dateFrom && $dateTo) {
+            $chartQuery->whereBetween('transaction_date', [$dateFrom, $dateTo]);
+        } else {
+            // Default to current year if no date filter
+            $chartQuery->whereRaw('EXTRACT(YEAR FROM transaction_date) = ?', [Carbon::now()->year]);
+        }
+        
+        if ($transactionStatus !== 'all') {
+            $chartQuery->where('status', $transactionStatus);
+        }
+        
+        $monthlyData = $chartQuery->selectRaw('EXTRACT(MONTH FROM transaction_date) as month, COUNT(*) as count, SUM(winning_amount) as winnings, SUM(tax_amount) as tax')
             ->groupByRaw('EXTRACT(MONTH FROM transaction_date)')
             ->orderByRaw('EXTRACT(MONTH FROM transaction_date)')
             ->get();
@@ -72,9 +149,22 @@ class ReportController extends Controller
                 'totalTransactions' => $totalTransactions,
                 'totalWinnings' => $totalWinnings,
                 'totalTaxCollected' => $totalTaxCollected,
-                'pendingBills' => $pendingBills
+                'pendingBills' => $pendingBills,
+                // New financial metrics
+                'totalStakeValue' => $totalStakeValue,
+                'totalBillsCount' => $totalBillsCount,
+                'totalBillsValue' => $totalBillsValue,
+                'paidBillsValue' => $paidBillsValue,
+                'pendingBillsValue' => $pendingBillsValue
             ],
-            'chartData' => $chartData
+            'chartData' => $chartData,
+            'filters' => [
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+                'transaction_status' => $transactionStatus,
+                'bill_status' => $billStatus,
+                'period_type' => $request->input('period_type', 'custom')
+            ]
         ]);
     }
 

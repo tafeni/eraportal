@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
-import { Calendar, Download, FileText, BarChart, PieChart, TrendingUp } from 'lucide-react';
+import { Calendar, Download, FileText, BarChart, PieChart, TrendingUp, DollarSign, Receipt, CreditCard, AlertCircle, CheckCircle, Filter, Search, RefreshCw, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { 
   Chart as ChartJS, 
@@ -32,14 +32,124 @@ ChartJS.register(
   ArcElement
 );
 
-export default function Index({ auth, operator, stats, chartData }) {
+export default function Index({ auth, operator, stats, chartData, filters }) {
   const [activeTab, setActiveTab] = useState('overview');
   const [activeChart, setActiveChart] = useState('transactions');
+  const [showQueryTool, setShowQueryTool] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  
   const { data, setData, post, processing, errors } = useForm({
     report_type: 'transactions',
     date_from: format(new Date().setDate(1), 'yyyy-MM-dd'),
     date_to: format(new Date(), 'yyyy-MM-dd'),
   });
+
+  // Query tool form state
+  const [queryFilters, setQueryFilters] = useState({
+    date_from: filters?.date_from || format(new Date().setDate(1), 'yyyy-MM-dd'),
+    date_to: filters?.date_to || format(new Date(), 'yyyy-MM-dd'),
+    transaction_status: filters?.transaction_status || 'all',
+    bill_status: filters?.bill_status || 'all',
+    period_type: filters?.period_type || 'custom'
+  });
+
+  // Format currency with proper Naira formatting
+  const formatNaira = (amount) => {
+    if (!amount || amount === 0) return '₦0.00';
+    return `₦${Number(amount).toLocaleString('en-NG', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}`;
+  };
+
+  // Handle query filter changes
+  const handleFilterChange = (key, value) => {
+    setQueryFilters(prev => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+
+  // Handle period type quick selection
+  const handlePeriodChange = (periodType) => {
+    const today = new Date();
+    let dateFrom, dateTo;
+
+    switch (periodType) {
+      case 'today':
+        dateFrom = dateTo = format(today, 'yyyy-MM-dd');
+        break;
+      case 'yesterday':
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        dateFrom = dateTo = format(yesterday, 'yyyy-MM-dd');
+        break;
+      case 'this_week':
+        const startOfWeek = new Date(today);
+        startOfWeek.setDate(today.getDate() - today.getDay());
+        dateFrom = format(startOfWeek, 'yyyy-MM-dd');
+        dateTo = format(today, 'yyyy-MM-dd');
+        break;
+      case 'this_month':
+        dateFrom = format(new Date(today.getFullYear(), today.getMonth(), 1), 'yyyy-MM-dd');
+        dateTo = format(today, 'yyyy-MM-dd');
+        break;
+      case 'last_month':
+        const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+        const lastMonthEnd = new Date(today.getFullYear(), today.getMonth(), 0);
+        dateFrom = format(lastMonth, 'yyyy-MM-dd');
+        dateTo = format(lastMonthEnd, 'yyyy-MM-dd');
+        break;
+      case 'this_year':
+        dateFrom = format(new Date(today.getFullYear(), 0, 1), 'yyyy-MM-dd');
+        dateTo = format(today, 'yyyy-MM-dd');
+        break;
+      case 'custom':
+      default:
+        return; // Don't change dates for custom
+    }
+
+    setQueryFilters(prev => ({
+      ...prev,
+      period_type: periodType,
+      date_from: dateFrom,
+      date_to: dateTo
+    }));
+  };
+
+  // Apply filters and refresh data
+  const applyFilters = () => {
+    setIsLoading(true);
+    router.get(route('operator.reports.index'), queryFilters, {
+      preserveState: true,
+      preserveScroll: true,
+      onFinish: () => {
+        setIsLoading(false);
+        setShowQueryTool(false);
+      }
+    });
+  };
+
+  // Reset filters to default
+  const resetFilters = () => {
+    const defaultFilters = {
+      date_from: format(new Date().setDate(1), 'yyyy-MM-dd'),
+      date_to: format(new Date(), 'yyyy-MM-dd'),
+      transaction_status: 'all',
+      bill_status: 'all',
+      period_type: 'custom'
+    };
+    setQueryFilters(defaultFilters);
+    setIsLoading(true);
+    router.get(route('operator.reports.index'), defaultFilters, {
+      preserveState: true,
+      preserveScroll: true,
+      onFinish: () => {
+        setIsLoading(false);
+        setShowQueryTool(false);
+      }
+    });
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -166,6 +276,163 @@ export default function Index({ auth, operator, stats, chartData }) {
 
       <div className="py-12">
         <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+          {/* Query Tool */}
+          <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <div className="flex items-center space-x-3">
+                  <h3 className="text-lg font-medium text-gray-900">Financial Metrics Query Tool</h3>
+                  {(filters?.date_from || filters?.transaction_status !== 'all' || filters?.bill_status !== 'all') && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                      Filtered
+                    </span>
+                  )}
+                </div>
+                <div className="flex space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowQueryTool(!showQueryTool)}
+                    className="flex items-center"
+                  >
+                    <Filter className="h-4 w-4 mr-2" />
+                    {showQueryTool ? 'Hide Filters' : 'Show Filters'}
+                  </Button>
+                  {(filters?.date_from || filters?.transaction_status !== 'all' || filters?.bill_status !== 'all') && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={resetFilters}
+                      disabled={isLoading}
+                      className="flex items-center text-red-600 hover:text-red-700"
+                    >
+                      <X className="h-4 w-4 mr-2" />
+                      Clear Filters
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {showQueryTool && (
+                <div className="border-t pt-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    {/* Period Type Quick Selection */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Quick Period</label>
+                      <select
+                        value={queryFilters.period_type}
+                        onChange={(e) => handlePeriodChange(e.target.value)}
+                        className="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      >
+                        <option value="custom">Custom Range</option>
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="this_week">This Week</option>
+                        <option value="this_month">This Month</option>
+                        <option value="last_month">Last Month</option>
+                        <option value="this_year">This Year</option>
+                      </select>
+                    </div>
+
+                    {/* Date From */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">From Date</label>
+                      <input
+                        type="date"
+                        value={queryFilters.date_from}
+                        onChange={(e) => handleFilterChange('date_from', e.target.value)}
+                        className="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    {/* Date To */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">To Date</label>
+                      <input
+                        type="date"
+                        value={queryFilters.date_to}
+                        onChange={(e) => handleFilterChange('date_to', e.target.value)}
+                        className="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    {/* Transaction Status */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Transaction Status</label>
+                      <select
+                        value={queryFilters.transaction_status}
+                        onChange={(e) => handleFilterChange('transaction_status', e.target.value)}
+                        className="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      >
+                        <option value="all">All Transactions</option>
+                        <option value="pending">Pending</option>
+                        <option value="billed">Billed</option>
+                        <option value="paid">Paid</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    {/* Bill Status */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Bill Status</label>
+                      <select
+                        value={queryFilters.bill_status}
+                        onChange={(e) => handleFilterChange('bill_status', e.target.value)}
+                        className="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      >
+                        <option value="all">All Bills</option>
+                        <option value="pending">Pending Bills</option>
+                        <option value="paid">Paid Bills</option>
+                        <option value="overdue">Overdue Bills</option>
+                      </select>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex items-end space-x-2 md:col-span-3">
+                      <Button
+                        onClick={applyFilters}
+                        disabled={isLoading}
+                        className="flex items-center"
+                      >
+                        {isLoading ? (
+                          <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Search className="h-4 w-4 mr-2" />
+                        )}
+                        {isLoading ? 'Applying...' : 'Apply Filters'}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={resetFilters}
+                        disabled={isLoading}
+                        className="flex items-center"
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Reset
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Current Filter Summary */}
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <p className="text-sm text-gray-600">
+                      <strong>Current Query:</strong> {' '}
+                      Showing data from <strong>{format(new Date(queryFilters.date_from), 'MMM dd, yyyy')}</strong> to{' '}
+                      <strong>{format(new Date(queryFilters.date_to), 'MMM dd, yyyy')}</strong>
+                      {queryFilters.transaction_status !== 'all' && (
+                        <span> • Transaction Status: <strong>{queryFilters.transaction_status}</strong></span>
+                      )}
+                      {queryFilters.bill_status !== 'all' && (
+                        <span> • Bill Status: <strong>{queryFilters.bill_status}</strong></span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Stats Overview */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
@@ -183,7 +450,7 @@ export default function Index({ auth, operator, stats, chartData }) {
                 <CardTitle className="text-sm font-medium text-green-600">Total Winnings</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₦{stats.totalWinnings.toLocaleString()}</div>
+                <div className="text-2xl font-bold">{formatNaira(stats.totalWinnings)}</div>
                 <p className="text-xs text-green-600 mt-1">All time winning amount</p>
               </CardContent>
             </Card>
@@ -193,7 +460,7 @@ export default function Index({ auth, operator, stats, chartData }) {
                 <CardTitle className="text-sm font-medium text-purple-600">Tax Collected</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₦{stats.totalTaxCollected.toLocaleString()}</div>
+                <div className="text-2xl font-bold">{formatNaira(stats.totalTaxCollected)}</div>
                 <p className="text-xs text-purple-600 mt-1">All time tax amount</p>
               </CardContent>
             </Card>
@@ -207,6 +474,84 @@ export default function Index({ auth, operator, stats, chartData }) {
                 <p className="text-xs text-amber-600 mt-1">Awaiting payment</p>
               </CardContent>
             </Card>
+          </div>
+
+          {/* Additional Financial Metrics */}
+          <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+            <div className="p-6">
+              <h3 className="text-lg font-medium text-gray-900 mb-6">Financial Overview</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                {/* Total Stake Value */}
+                <Card className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-indigo-600 flex items-center">
+                      <DollarSign className="h-4 w-4 mr-2" />
+                      Total Stake Value
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-indigo-900">{formatNaira(stats.totalStakeValue)}</div>
+                    <p className="text-xs text-indigo-600 mt-1">Total bet amount</p>
+                  </CardContent>
+                </Card>
+
+                {/* Total Bills Count */}
+                <Card className="bg-gradient-to-br from-cyan-50 to-cyan-100 border-cyan-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-cyan-600 flex items-center">
+                      <Receipt className="h-4 w-4 mr-2" />
+                      Total Bills
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-cyan-900">{stats.totalBillsCount?.toLocaleString() || '0'}</div>
+                    <p className="text-xs text-cyan-600 mt-1">All bills generated</p>
+                  </CardContent>
+                </Card>
+
+                {/* Total Bills Value */}
+                <Card className="bg-gradient-to-br from-teal-50 to-teal-100 border-teal-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-teal-600 flex items-center">
+                      <CreditCard className="h-4 w-4 mr-2" />
+                      Total Bills Value
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-teal-900">{formatNaira(stats.totalBillsValue)}</div>
+                    <p className="text-xs text-teal-600 mt-1">All bills amount</p>
+                  </CardContent>
+                </Card>
+
+                {/* Paid Bills Value */}
+                <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-emerald-600 flex items-center">
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      Bills Paid
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-emerald-900">{formatNaira(stats.paidBillsValue)}</div>
+                    <p className="text-xs text-emerald-600 mt-1">Paid bills amount</p>
+                  </CardContent>
+                </Card>
+
+                {/* Pending Bills Value */}
+                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-orange-600 flex items-center">
+                      <AlertCircle className="h-4 w-4 mr-2" />
+                      Bills Pending
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-orange-900">{formatNaira(stats.pendingBillsValue)}</div>
+                    <p className="text-xs text-orange-600 mt-1">Unpaid bills amount</p>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           </div>
 
           {/* Tabs */}

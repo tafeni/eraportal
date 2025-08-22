@@ -25,6 +25,12 @@ export default function Index({ taxpayers, filters, stats, operator }) {
     const [showFilters, setShowFilters] = useState(false);
     const [selectedTaxpayers, setSelectedTaxpayers] = useState([]);
     const [selectAll, setSelectAll] = useState(false);
+    
+    // State for PayerID Registration feedback
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [showResultModal, setShowResultModal] = useState(false);
+    const [registrationResults, setRegistrationResults] = useState(null);
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const [searchForm, setSearchForm] = useState({
         search: filters.search || '',
         tax_id_filter: filters.tax_id_filter || '',
@@ -117,7 +123,7 @@ export default function Index({ taxpayers, filters, stats, operator }) {
     // Check if we should show selection UI (only for without tax ID filter)
     const showSelectionUI = searchForm.tax_id_filter === 'without_tax_id';
 
-    // Handle PayerID Registration
+    // Handle PayerID Registration with improved feedback
     const handlePayerIdRegistration = async () => {
         const selectedTaxpayerData = taxpayers.data.filter(taxpayer => 
             selectedTaxpayers.includes(taxpayer.id)
@@ -133,6 +139,9 @@ export default function Index({ taxpayers, filters, stats, operator }) {
             return;
         }
         
+        // Set loading state
+        setIsProcessing(true);
+        
         try {
             const response = await axios.post(route('operator.transactions.register-payerid'), {
                 taxpayer_ids: selectedTaxpayers
@@ -143,26 +152,33 @@ export default function Index({ taxpayers, filters, stats, operator }) {
             });
 
             if (response.data.success) {
-                let message = response.data.message;
+                // Store detailed results for modal display
+                setRegistrationResults({
+                    success: true,
+                    message: response.data.message,
+                    jobsDispatched: response.data.jobs_dispatched || 0,
+                    totalTaxpayers: response.data.total_taxpayers || selectedTaxpayers.length,
+                    skipped: response.data.skipped || [],
+                    skippedCount: response.data.skipped_count || 0,
+                    errors: response.data.errors || [],
+                    errorCount: response.data.error_count || 0,
+                    selectedTaxpayerData: selectedTaxpayerData
+                });
                 
-                if (response.data.skipped && response.data.skipped.length > 0) {
-                    message += `\n\nSkipped (${response.data.skipped_count}):\n${response.data.skipped.join('\n')}`;
-                }
-                
-                if (response.data.errors && response.data.errors.length > 0) {
-                    message += `\n\nErrors (${response.data.error_count}):\n${response.data.errors.join('\n')}`;
-                }
-                
-                alert(message);
+                // Show results modal instead of alert
+                setShowResultModal(true);
                 
                 // Clear selections after successful submission
                 setSelectedTaxpayers([]);
                 setSelectAll(false);
                 
-                // Optionally refresh the page to show updated data
-                // router.reload();
             } else {
-                alert(`Error: ${response.data.error}`);
+                setRegistrationResults({
+                    success: false,
+                    error: response.data.error || 'Unknown error occurred',
+                    selectedTaxpayerData: selectedTaxpayerData
+                });
+                setShowResultModal(true);
             }
         } catch (error) {
             console.error('PayerID Registration Error:', error);
@@ -175,7 +191,14 @@ export default function Index({ taxpayers, filters, stats, operator }) {
                 errorMessage += '\n\nDetails: ' + JSON.stringify(error.response.data.details);
             }
             
-            alert(errorMessage);
+            setRegistrationResults({
+                success: false,
+                error: errorMessage,
+                selectedTaxpayerData: selectedTaxpayerData
+            });
+            setShowResultModal(true);
+        } finally {
+            setIsProcessing(false);
         }
     };
 
@@ -614,10 +637,24 @@ export default function Index({ taxpayers, filters, stats, operator }) {
                                         </button>
                                         <button
                                             onClick={handlePayerIdRegistration}
-                                            className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md shadow-sm text-sm font-medium flex items-center"
+                                            disabled={isProcessing}
+                                            className={`${
+                                                isProcessing 
+                                                    ? 'bg-blue-400 cursor-not-allowed' 
+                                                    : 'bg-blue-600 hover:bg-blue-700'
+                                            } text-white py-2 px-4 rounded-md shadow-sm text-sm font-medium flex items-center`}
                                         >
-                                            <Users className="h-4 w-4 mr-2" />
-                                            Register PayerID using NIN
+                                            {isProcessing ? (
+                                                <>
+                                                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                                                    Processing...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Users className="h-4 w-4 mr-2" />
+                                                    Register PayerID using NIN
+                                                </>
+                                            )}
                                         </button>
                                     </div>
                                 </div>
@@ -673,6 +710,189 @@ export default function Index({ taxpayers, filters, stats, operator }) {
                                                     />
                                                 ))}
                                             </nav>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* PayerID Registration Results Modal */}
+                        {showResultModal && registrationResults && (
+                            <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                                <div className="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
+                                    <div className="mt-3">
+                                        {/* Modal Header */}
+                                        <div className="flex items-center justify-between pb-4 border-b">
+                                            <h3 className="text-lg font-medium text-gray-900">
+                                                PayerID Registration Results
+                                            </h3>
+                                            <button
+                                                onClick={() => setShowResultModal(false)}
+                                                className="text-gray-400 hover:text-gray-600"
+                                            >
+                                                <X className="h-6 w-6" />
+                                            </button>
+                                        </div>
+
+                                        {/* Modal Content */}
+                                        <div className="mt-4 max-h-96 overflow-y-auto">
+                                            {registrationResults.success ? (
+                                                <div>
+                                                    {/* Success Summary */}
+                                                    <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                                                        <div className="flex items-center">
+                                                            <UserCheck className="h-5 w-5 text-green-400 mr-2" />
+                                                            <h4 className="text-sm font-medium text-green-800">
+                                                                Registration Initiated Successfully
+                                                            </h4>
+                                                        </div>
+                                                        <p className="mt-2 text-sm text-green-700">
+                                                            {registrationResults.message}
+                                                        </p>
+                                                        <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
+                                                            <div>
+                                                                <span className="font-medium text-green-800">Jobs Dispatched:</span>
+                                                                <span className="ml-2 text-green-700">{registrationResults.jobsDispatched}</span>
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-medium text-green-800">Total Selected:</span>
+                                                                <span className="ml-2 text-green-700">{registrationResults.totalTaxpayers}</span>
+                                                            </div>
+                                                        </div>
+                                                        
+                                                        {/* Processing Information */}
+                                                        <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                                            <div className="flex items-start">
+                                                                <RefreshCw className="h-4 w-4 text-blue-500 mr-2 mt-0.5 flex-shrink-0" />
+                                                                <div className="text-sm text-blue-700">
+                                                                    <p className="font-medium">Background Processing</p>
+                                                                    <p className="mt-1">
+                                                                        PayerID registration jobs are now running in the background. 
+                                                                        This process may take 2-5 minutes to complete depending on the number of taxpayers.
+                                                                    </p>
+                                                                    <p className="mt-2">
+                                                                        <span className="font-medium">Next Steps:</span> You can continue working or refresh this page in a few minutes to see the updated Tax IDs.
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Skipped Items */}
+                                                    {registrationResults.skippedCount > 0 && (
+                                                        <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                                                            <h4 className="text-sm font-medium text-yellow-800 mb-2">
+                                                                Skipped ({registrationResults.skippedCount})
+                                                            </h4>
+                                                            <ul className="text-sm text-yellow-700 space-y-1">
+                                                                {registrationResults.skipped.map((item, index) => (
+                                                                    <li key={index} className="flex items-start">
+                                                                        <span className="mr-2">•</span>
+                                                                        <span>{item}</span>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Error Items */}
+                                                    {registrationResults.errorCount > 0 && (
+                                                        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                                                            <h4 className="text-sm font-medium text-red-800 mb-2">
+                                                                Errors ({registrationResults.errorCount})
+                                                            </h4>
+                                                            <ul className="text-sm text-red-700 space-y-1">
+                                                                {registrationResults.errors.map((item, index) => (
+                                                                    <li key={index} className="flex items-start">
+                                                                        <span className="mr-2">•</span>
+                                                                        <span>{item}</span>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Selected Taxpayers Details */}
+                                                    <div className="mb-4">
+                                                        <h4 className="text-sm font-medium text-gray-800 mb-2">
+                                                            Selected Taxpayers ({registrationResults.selectedTaxpayerData.length})
+                                                        </h4>
+                                                        <div className="bg-gray-50 rounded-lg p-3 max-h-40 overflow-y-auto">
+                                                            <ul className="text-sm text-gray-600 space-y-1">
+                                                                {registrationResults.selectedTaxpayerData.map((taxpayer, index) => (
+                                                                    <li key={index} className="flex items-center justify-between">
+                                                                        <span>{taxpayer.first_name} {taxpayer.last_name}</span>
+                                                                        <span className="text-xs text-gray-500">
+                                                                            NIN: {taxpayer.nin || 'N/A'}
+                                                                        </span>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                /* Error State */
+                                                <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                                                    <div className="flex items-center">
+                                                        <UserX className="h-5 w-5 text-red-400 mr-2" />
+                                                        <h4 className="text-sm font-medium text-red-800">
+                                                            Registration Failed
+                                                        </h4>
+                                                    </div>
+                                                    <p className="mt-2 text-sm text-red-700">
+                                                        {registrationResults.error}
+                                                    </p>
+                                                    {registrationResults.selectedTaxpayerData && (
+                                                        <div className="mt-4">
+                                                            <h5 className="text-sm font-medium text-red-800 mb-2">
+                                                                Selected Taxpayers ({registrationResults.selectedTaxpayerData.length})
+                                                            </h5>
+                                                            <div className="bg-red-25 rounded p-2 max-h-32 overflow-y-auto">
+                                                                <ul className="text-sm text-red-600 space-y-1">
+                                                                    {registrationResults.selectedTaxpayerData.map((taxpayer, index) => (
+                                                                        <li key={index}>
+                                                                            {taxpayer.first_name} {taxpayer.last_name}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Modal Footer */}
+                                        <div className="mt-6 pt-4 border-t flex justify-end space-x-3">
+                                            <button
+                                                onClick={() => setShowResultModal(false)}
+                                                className="bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-md text-sm font-medium"
+                                            >
+                                                Close
+                                            </button>
+                                            {registrationResults.success && registrationResults.jobsDispatched > 0 && (
+                                                <button
+                                                    onClick={() => {
+                                                        setIsRefreshing(true);
+                                                        // Close modal and reload page
+                                                        setTimeout(() => {
+                                                            setShowResultModal(false);
+                                                            // Use window.location.reload() for a complete page refresh
+                                                            window.location.reload();
+                                                        }, 800);
+                                                    }}
+                                                    disabled={isRefreshing}
+                                                    className={`${
+                                                        isRefreshing 
+                                                            ? 'bg-blue-400 cursor-not-allowed' 
+                                                            : 'bg-blue-600 hover:bg-blue-700'
+                                                    } text-white py-2 px-4 rounded-md text-sm font-medium flex items-center`}
+                                                >
+                                                    <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                                                    {isRefreshing ? 'Refreshing...' : 'Refresh to Check Updates'}
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>

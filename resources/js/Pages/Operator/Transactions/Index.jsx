@@ -41,8 +41,6 @@ export default function TransactionsIndex({
     const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
     const [uploadResults, setUploadResults] = useState(null);
     const [uploadError, setUploadError] = useState(null);
-    const [selectedTransactions, setSelectedTransactions] = useState([]);
-    const [selectAll, setSelectAll] = useState(false);
 
     // Check for flash messages on component mount
     useEffect(() => {
@@ -107,7 +105,11 @@ export default function TransactionsIndex({
         }
     };
 
-    // Checkbox selection handlers
+    // State for checkbox selection (only for WHT submission on billed transactions)
+    const [selectedTransactions, setSelectedTransactions] = useState([]);
+    const [selectAll, setSelectAll] = useState(false);
+
+    // Checkbox selection handlers (only for WHT submission)
     const handleSelectAll = (checked) => {
         setSelectAll(checked);
         if (checked) {
@@ -127,8 +129,8 @@ export default function TransactionsIndex({
         }
     };
 
-    // Check if we should show selection UI (for both billed transactions and without tax ID)
-    const showSelectionUI = statusFilter === 'billed' || taxIdFilter === 'without_tax_id';
+    // Check if we should show selection UI (only for billed transactions for WHT submission)
+    const showSelectionUI = statusFilter === 'billed';
 
     // Handle WHT Submission
     const handleWhtSubmission = async () => {
@@ -194,70 +196,6 @@ export default function TransactionsIndex({
         }
     };
 
-    // Handle PayerID Registration
-    const handlePayerIdRegistration = async () => {
-        const selectedTransactionData = transactions.data.filter(transaction => 
-            selectedTransactions.includes(transaction.id)
-        );
-        
-        // Validate that selected transactions have NIN
-        const transactionsWithoutNIN = selectedTransactionData.filter(transaction => 
-            !transaction.punter_nin && !transaction.taxpayer?.nin
-        );
-        
-        if (transactionsWithoutNIN.length > 0) {
-            alert(`${transactionsWithoutNIN.length} selected transaction(s) do not have NIN. Please ensure all selected transactions have NIN before proceeding.`);
-            return;
-        }
-        
-        try {
-            // Show loading state
-            const originalButtonText = 'Register PayerID using NIN';
-            
-            const response = await axios.post(route('operator.transactions.register-payerid'), {
-                transaction_ids: selectedTransactions
-            }, {
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
-            });
-
-            if (response.data.success) {
-                let message = response.data.message;
-                
-                if (response.data.skipped && response.data.skipped.length > 0) {
-                    message += `\n\nSkipped (${response.data.skipped_count}):\n${response.data.skipped.join('\n')}`;
-                }
-                
-                if (response.data.errors && response.data.errors.length > 0) {
-                    message += `\n\nErrors (${response.data.error_count}):\n${response.data.errors.join('\n')}`;
-                }
-                
-                alert(message);
-                
-                // Clear selections after successful submission
-                setSelectedTransactions([]);
-                setSelectAll(false);
-                
-                // Optionally refresh the page to show updated data
-                // router.reload();
-            } else {
-                alert(`Error: ${response.data.error}`);
-            }
-        } catch (error) {
-            console.error('PayerID Registration Error:', error);
-            
-            let errorMessage = 'Failed to initiate PayerID registration. Please try again.';
-            
-            if (error.response?.data?.error) {
-                errorMessage = error.response.data.error;
-            } else if (error.response?.data?.details) {
-                errorMessage += '\n\nDetails: ' + JSON.stringify(error.response.data.details);
-            }
-            
-            alert(errorMessage);
-        }
-    };
 
     // Update selectAll state when individual selections change
     React.useEffect(() => {
@@ -1051,47 +989,6 @@ export default function TransactionsIndex({
                                 </div>
                             )}
 
-                            {/* PayerID Registration CTA Button - Only for Without Tax ID transactions */}
-                            {taxIdFilter === 'without_tax_id' && selectedTransactions.length > 0 && (
-                                <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center">
-                                            <div className="flex-shrink-0">
-                                                <Users className="h-5 w-5 text-blue-400" />
-                                            </div>
-                                            <div className="ml-3">
-                                                <h3 className="text-sm font-medium text-blue-800">
-                                                    {selectedTransactions.length} transaction{selectedTransactions.length !== 1 ? 's' : ''} without Tax ID selected
-                                                </h3>
-                                                <p className="text-sm text-blue-700">
-                                                    Register PayerID using NIN for selected transactions
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex space-x-3">
-                                            <Button
-                                                onClick={() => {
-                                                    setSelectedTransactions([]);
-                                                    setSelectAll(false);
-                                                }}
-                                                variant="outline"
-                                                size="sm"
-                                                className="text-blue-700 border-blue-300 hover:bg-blue-100"
-                                            >
-                                                Clear Selection
-                                            </Button>
-                                            <Button
-                                                onClick={handlePayerIdRegistration}
-                                                className="bg-blue-600 hover:bg-blue-700 text-white"
-                                                size="sm"
-                                            >
-                                                <Users className="h-4 w-4 mr-2" />
-                                                Register PayerID using NIN
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
 
                             {/* Pagination */}
                             {transactions.links && (

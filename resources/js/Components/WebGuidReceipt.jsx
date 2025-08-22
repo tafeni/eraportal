@@ -1,7 +1,8 @@
 import React from 'react';
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
-import { Download, Check, AlertCircle } from 'lucide-react';
+import { Download, Check, AlertCircle, Eye } from 'lucide-react';
+import { router } from '@inertiajs/react';
 
 export default function WebGuidReceipt({ webGuidData, onClose }) {
     if (!webGuidData) return null;
@@ -43,6 +44,13 @@ Date: ${formatDate(new Date())}
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
+    };
+
+    const handleViewBill = () => {
+        // Close the modal first
+        onClose();
+        // Redirect to tax bills index page
+        router.visit('http://localhost:8000/operator/tax-bills');
     };
     
     return (
@@ -98,9 +106,11 @@ Date: ${formatDate(new Date())}
                     <div className="flex justify-between pt-4">
                         <Button 
                             variant="outline" 
-                            onClick={onClose}
+                            onClick={handleViewBill}
+                            className="flex items-center space-x-2"
                         >
-                            Close
+                            <Eye className="h-4 w-4" />
+                            <span>View Bill</span>
                         </Button>
                         
                         {isSuccess && (

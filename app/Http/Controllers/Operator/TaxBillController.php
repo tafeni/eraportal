@@ -744,16 +744,115 @@ class TaxBillController extends Controller
         $taxBill->load(['taxpayer', 'operator']);
 
         // Get related transactions for this bill
-        $transactions = Transaction::where('taxpayer_id', $taxBill->taxpayer_id)
-            ->where('operator_id', $taxBill->operator_id)
-            ->where('status', 'billed')
+        $transactions = Transaction::where('tax_bill_id', $taxBill->id)
+            ->with('taxpayer')
+            ->orderBy('transaction_date', 'desc')
             ->get();
+
+        // Debug logging for troubleshooting
+        \Log::info("Tax Bill Show Debug", [
+            'tax_bill_id' => $taxBill->id,
+            'transactions_found' => $transactions->count(),
+            'tax_bill_taxpayer_id' => $taxBill->taxpayer_id,
+            'tax_bill_operator_id' => $taxBill->operator_id,
+            'tax_bill_period' => [$taxBill->period_start, $taxBill->period_end],
+        ]);
+
+        // If no transactions found, let's also check for potential unlinked transactions
+        if ($transactions->isEmpty() && $taxBill->taxpayer_id) {
+            $potentialTransactions = Transaction::where('taxpayer_id', $taxBill->taxpayer_id)
+                ->where('operator_id', $taxBill->operator_id)
+                ->whereBetween('transaction_date', [$taxBill->period_start, $taxBill->period_end])
+                ->whereNull('tax_bill_id')
+                ->get();
+            
+            \Log::info("Potential unlinked transactions found", [
+                'count' => $potentialTransactions->count(),
+                'transaction_ids' => $potentialTransactions->pluck('id')->toArray(),
+            ]);
+        }
 
         return Inertia::render('Operator/TaxBills/Show', [
             'taxBill' => $taxBill,
             'transactions' => $transactions,
             'operator' => $user->operator,
         ]);
+    }
+
+    /**
+     * Repair unlinked transactions for a specific tax bill.
+     * This method links transactions that should belong to a tax bill but weren't properly linked during creation.
+     */
+    public function repairTaxBillTransactions(TaxBill $taxBill)
+    {
+        $user = Auth::user();
+        
+        if (!$user->isOperator() || $taxBill->operator_id !== $user->operator->id) {
+            return response()->json(['error' => 'Access denied'], 403);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            // Find transactions that should belong to this tax bill but aren't linked
+            $unlinkedTransactions = Transaction::where('taxpayer_id', $taxBill->taxpayer_id)
+                ->where('operator_id', $taxBill->operator_id)
+                ->whereBetween('transaction_date', [$taxBill->period_start, $taxBill->period_end])
+                ->whereNull('tax_bill_id')
+                ->get();
+
+            $linkedCount = 0;
+            $totalTaxAmount = 0;
+
+            foreach ($unlinkedTransactions as $transaction) {
+                $transaction->tax_bill_id = $taxBill->id;
+                $transaction->status = 'billed';
+                $transaction->save();
+                
+                $linkedCount++;
+                $totalTaxAmount += $transaction->tax_amount;
+                
+                \Log::info("Repaired transaction link", [
+                    'transaction_id' => $transaction->id,
+                    'tax_bill_id' => $taxBill->id,
+                    'tax_amount' => $transaction->tax_amount,
+                ]);
+            }
+
+            // Update tax bill total amount if transactions were found
+            if ($linkedCount > 0) {
+                $taxBill->total_amount = Transaction::where('tax_bill_id', $taxBill->id)->sum('tax_amount');
+                $taxBill->save();
+                
+                \Log::info("Updated tax bill total amount", [
+                    'tax_bill_id' => $taxBill->id,
+                    'new_total_amount' => $taxBill->total_amount,
+                    'transactions_linked' => $linkedCount,
+                ]);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Successfully linked {$linkedCount} transactions to tax bill",
+                'transactions_linked' => $linkedCount,
+                'total_tax_amount' => $totalTaxAmount,
+                'updated_bill_total' => $taxBill->total_amount,
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error("Error repairing tax bill transactions", [
+                'tax_bill_id' => $taxBill->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error repairing tax bill: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
