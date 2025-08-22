@@ -93,6 +93,48 @@ class TransactionController extends Controller
     }
 
     /**
+     * Display all transactions for a specific taxpayer.
+     */
+    public function showTaxpayerTransactions(Taxpayer $taxpayer)
+    {
+        $user = Auth::user();
+        
+        if (!$user->isOperator()) {
+            abort(403, 'Access denied.');
+        }
+
+        $operator = $user->operator;
+
+        // Get transactions for this taxpayer that belong to this operator
+        $transactions = Transaction::where('taxpayer_id', $taxpayer->id)
+            ->where('operator_id', $operator->id)
+            ->with(['taxpayer'])
+            ->orderBy('transaction_date', 'desc')
+            ->paginate(15);
+
+        // Calculate summary statistics for this taxpayer
+        $stats = [
+            'total_transactions' => $transactions->total(),
+            'total_winnings' => Transaction::where('taxpayer_id', $taxpayer->id)
+                ->where('operator_id', $operator->id)
+                ->sum('winning_amount'),
+            'total_tax' => Transaction::where('taxpayer_id', $taxpayer->id)
+                ->where('operator_id', $operator->id)
+                ->sum('tax_amount'),
+            'total_bet' => Transaction::where('taxpayer_id', $taxpayer->id)
+                ->where('operator_id', $operator->id)
+                ->sum('bet_amount'),
+        ];
+
+        return Inertia::render('Operator/Transactions/TaxpayerTransactions', [
+            'taxpayer' => $taxpayer,
+            'transactions' => $transactions,
+            'stats' => $stats,
+            'operator' => $operator
+        ]);
+    }
+
+    /**
      * Show individual transaction details.
      */
     public function show(Transaction $transaction)
@@ -243,7 +285,13 @@ class TransactionController extends Controller
                     'winning_amount' => 'required|numeric|min:0',
                     'bet_amount' => 'required|numeric|min:0',
                     'punter_full_name' => 'required|string|max:255',
-                    'tax_id' => 'nullable|string|max:255', // Made optional
+                    'tax_id' => 'nullable|string|max:255',
+                    'punter_email' => 'nullable|email|max:255',
+                    'punter_telephone' => 'nullable|string|max:20',
+                    'punter_bvn' => 'nullable|string|max:11',
+                    'punter_nin' => 'nullable|string|max:11',
+                    'punter_gender' => 'nullable|in:male,female',
+                    'punter_contact_address' => 'nullable|string|max:500',
                 ]);
                 
                 if ($recordValidator->fails()) {
@@ -280,24 +328,48 @@ class TransactionController extends Controller
                     }
                     
                     if (!$taxpayer) {
-                        // Create taxpayer if not exists (same logic as TaxBillController)
-                        $punterName = $data['punter_full_name'] ?? 'Unknown';
-                        $nameParts = explode(' ', (string) $punterName, 2);
-                        $firstName = $nameParts[0] ?? 'Unknown';
-                        $lastName = $nameParts[1] ?? '';
+                        // Try to find existing taxpayer by email, phone, BVN, or NIN
+                        if (!empty($data['punter_email'])) {
+                            $taxpayer = Taxpayer::where('email', $data['punter_email'])->first();
+                        }
                         
-                        $taxpayer = Taxpayer::create([
-                            'tax_id' => !empty($data['tax_id']) ? $data['tax_id'] : null,
-                            'first_name' => $firstName,
-                            'last_name' => $lastName,
-                            'email' => $data['punter_email'] ?? null,
-                            'phone' => $data['punter_telephone'] ?? null,
-                            'status' => 'active',
-                            'registration_date' => now(),
-                        ]);
+                        if (!$taxpayer && !empty($data['punter_telephone'])) {
+                            $taxpayer = Taxpayer::where('phone', $data['punter_telephone'])->first();
+                        }
                         
-                        // Ensure association between operator and taxpayer
-                        if (!$operator->taxpayers()->where('taxpayer_id', $taxpayer->id)->exists()) {
+                        if (!$taxpayer && !empty($data['punter_bvn'])) {
+                            $taxpayer = Taxpayer::where('bvn', $data['punter_bvn'])->first();
+                        }
+                        
+                        if (!$taxpayer && !empty($data['punter_nin'])) {
+                            $taxpayer = Taxpayer::where('nin', $data['punter_nin'])->first();
+                        }
+                        
+                        // Only create new taxpayer if none found and required fields are provided
+                        if (!$taxpayer && !empty($data['punter_full_name'])) {
+                            $punterName = $data['punter_full_name'];
+                            $nameParts = explode(' ', (string) $punterName, 2);
+                            $firstName = $nameParts[0] ?? 'Unknown';
+                            $lastName = $nameParts[1] ?? '';
+                            
+                            // Only create if we have at least email or phone (to avoid duplicates)
+                            if (!empty($data['punter_email']) || !empty($data['punter_telephone'])) {
+                                $taxpayer = Taxpayer::create([
+                                    'tax_id' => $data['tax_id'] ?? null,
+                                    'first_name' => $firstName,
+                                    'last_name' => $lastName,
+                                    'email' => $data['punter_email'] ?? null,
+                                    'phone' => $data['punter_telephone'] ?? null,
+                                    'bvn' => $data['punter_bvn'] ?? null,
+                                    'nin' => $data['punter_nin'] ?? null,
+                                    'status' => 'active',
+                                    'registration_date' => now(),
+                                ]);
+                            }
+                        }
+                        
+                        // Ensure association between operator and taxpayer (only if taxpayer exists)
+                        if ($taxpayer && !$operator->taxpayers()->where('taxpayer_id', $taxpayer->id)->exists()) {
                             $operator->taxpayers()->attach($taxpayer->id);
                         }
                     }
@@ -490,21 +562,47 @@ class TransactionController extends Controller
             'operator_name' => $operator->name
         ]);
         
-        // Validate request
-        $validator = Validator::make($request->all(), [
-            'transaction_ids' => 'required|array|min:1',
-            'transaction_ids.*' => 'integer|exists:transactions,id'
-        ]);
+        // Handle both transaction_ids and taxpayer_ids
+        if ($request->has('transaction_ids')) {
+            $validator = Validator::make($request->all(), [
+                'transaction_ids' => 'required|array|min:1',
+                'transaction_ids.*' => 'integer|exists:transactions,id'
+            ]);
 
-        if ($validator->fails()) {
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Invalid transaction IDs provided',
+                    'details' => $validator->errors()
+                ], 422);
+            }
+
+            return $this->handleTransactionIds($request->transaction_ids, $operator);
+        } elseif ($request->has('taxpayer_ids')) {
+            $validator = Validator::make($request->all(), [
+                'taxpayer_ids' => 'required|array|min:1',
+                'taxpayer_ids.*' => 'integer|exists:taxpayers,id'
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Invalid taxpayer IDs provided',
+                    'details' => $validator->errors()
+                ], 422);
+            }
+
+            return $this->handleTaxpayerIds($request->taxpayer_ids, $operator);
+        } else {
             return response()->json([
                 'success' => false,
-                'error' => 'Invalid transaction IDs provided',
-                'details' => $validator->errors()
+                'error' => 'Either transaction_ids or taxpayer_ids must be provided'
             ], 422);
         }
+    }
 
-        $transactionIds = $request->transaction_ids;
+    private function handleTransactionIds($transactionIds, $operator)
+    {
         
         // Get transactions with their taxpayers
         $transactions = Transaction::with('taxpayer')
@@ -595,6 +693,88 @@ class TransactionController extends Controller
         return response()->json($response);
     }
 
+    private function handleTaxpayerIds($taxpayerIds, $operator)
+    {
+        // Get taxpayers associated with this operator through transactions
+        $taxpayers = Taxpayer::whereHas('transactions', function ($query) use ($operator) {
+            $query->where('operator_id', $operator->id);
+        })->whereIn('id', $taxpayerIds)->get();
+
+        if ($taxpayers->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'No valid taxpayers found for this operator'
+            ], 404);
+        }
+
+        $jobsDispatched = 0;
+        $errors = [];
+        $skipped = [];
+        $processedTaxpayerIds = [];
+
+        foreach ($taxpayers as $taxpayer) {
+            // Skip if taxpayer already has tax_id
+            if ($taxpayer->tax_id) {
+                $skipped[] = "Taxpayer {$taxpayer->first_name} {$taxpayer->last_name} already has PayerID: {$taxpayer->tax_id}";
+                continue;
+            }
+
+            // Check if taxpayer has required NIN
+            if (!$taxpayer->nin) {
+                $errors[] = "Taxpayer {$taxpayer->first_name} {$taxpayer->last_name} has no NIN";
+                continue;
+            }
+
+            // Avoid duplicate jobs for the same taxpayer
+            if (in_array($taxpayer->id, $processedTaxpayerIds)) {
+                continue;
+            }
+
+            // Dispatch PayerID registration job
+            Log::info('PayerID Registration: Dispatching job for taxpayer', [
+                'taxpayer_id' => $taxpayer->id,
+                'taxpayer_name' => $taxpayer->first_name . ' ' . $taxpayer->last_name,
+                'operator_id' => $operator->id
+            ]);
+            
+            RegisterPayerIdJob::dispatch($taxpayer->id, $operator->id);
+            $processedTaxpayerIds[] = $taxpayer->id;
+            $jobsDispatched++;
+            
+            Log::info('PayerID Registration: Job dispatched successfully for taxpayer', [
+                'taxpayer_id' => $taxpayer->id,
+                'jobs_dispatched_so_far' => $jobsDispatched
+            ]);
+        }
+
+        // Prepare response
+        $response = [
+            'success' => true,
+            'message' => "PayerID registration initiated for {$jobsDispatched} taxpayer(s)",
+            'jobs_dispatched' => $jobsDispatched,
+            'total_taxpayers' => count($taxpayerIds)
+        ];
+
+        if (!empty($skipped)) {
+            $response['skipped'] = $skipped;
+            $response['skipped_count'] = count($skipped);
+        }
+
+        if (!empty($errors)) {
+            $response['errors'] = $errors;
+            $response['error_count'] = count($errors);
+        }
+
+        Log::info('PayerID Registration: Jobs dispatched for taxpayers', [
+            'operator_id' => $operator->id,
+            'jobs_dispatched' => $jobsDispatched,
+            'taxpayer_ids' => $taxpayerIds,
+            'processed_taxpayer_ids' => $processedTaxpayerIds
+        ]);
+
+        return response()->json($response);
+    }
+
     /**
      * Submit selected transactions to Withholding Tax API
      */
@@ -672,5 +852,112 @@ class TransactionController extends Controller
                 'error' => 'Failed to initiate WHT submission: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Export taxpayer transactions to CSV
+     */
+    public function exportTaxpayerTransactions(Taxpayer $taxpayer)
+    {
+        $user = Auth::user();
+        
+        if (!$user->isOperator()) {
+            abort(403, 'Access denied.');
+        }
+
+        $operator = $user->operator;
+
+        // Get all transactions for this taxpayer from this operator
+        $transactions = Transaction::with(['taxpayer', 'operator'])
+            ->where('taxpayer_id', $taxpayer->id)
+            ->where('operator_id', $operator->id)
+            ->orderBy('transaction_date', 'desc')
+            ->get();
+
+        // Calculate statistics
+        $stats = [
+            'total_transactions' => $transactions->count(),
+            'total_winnings' => $transactions->sum('winning_amount'),
+            'total_bet' => $transactions->sum('bet_amount'),
+            'total_tax' => $transactions->sum('tax_amount'),
+        ];
+
+        // Prepare CSV headers
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="taxpayer_' . $taxpayer->id . '_transactions_' . date('Y-m-d_H-i-s') . '.csv"',
+        ];
+
+        // Create CSV content
+        $callback = function() use ($taxpayer, $transactions, $stats, $operator) {
+            $file = fopen('php://output', 'w');
+
+            // Add taxpayer information header
+            fputcsv($file, ['Taxpayer Transaction Report']);
+            fputcsv($file, ['Generated on:', date('Y-m-d H:i:s')]);
+            fputcsv($file, ['Operator:', $operator->CoyRemitterName]);
+            fputcsv($file, []);
+
+            // Add taxpayer details
+            fputcsv($file, ['TAXPAYER INFORMATION']);
+            fputcsv($file, ['Full Name:', $taxpayer->first_name . ' ' . $taxpayer->middle_name . ' ' . $taxpayer->last_name]);
+            fputcsv($file, ['Tax ID:', $taxpayer->tax_id ?: 'Not Assigned']);
+            fputcsv($file, ['Email:', $taxpayer->email ?: 'N/A']);
+            fputcsv($file, ['Phone:', $taxpayer->phone ?: 'N/A']);
+            fputcsv($file, ['Address:', $taxpayer->address ?: 'N/A']);
+            fputcsv($file, ['Registration Date:', $taxpayer->registration_date ? date('Y-m-d', strtotime($taxpayer->registration_date)) : 'N/A']);
+            fputcsv($file, []);
+
+            // Add statistics
+            fputcsv($file, ['TRANSACTION STATISTICS']);
+            fputcsv($file, ['Total Transactions:', $stats['total_transactions']]);
+            fputcsv($file, ['Total Winnings:', 'NGN ' . number_format($stats['total_winnings'], 2)]);
+            fputcsv($file, ['Total Bets:', 'NGN ' . number_format($stats['total_bet'], 2)]);
+            fputcsv($file, ['Total Tax:', 'NGN ' . number_format($stats['total_tax'], 2)]);
+            fputcsv($file, []);
+
+            // Add transaction headers
+            fputcsv($file, ['TRANSACTION DETAILS']);
+            fputcsv($file, [
+                'Transaction Reference',
+                'Date',
+                'Bet Amount (NGN)',
+                'Winning Amount (NGN)',
+                'Tax Amount (NGN)',
+                'Game Type',
+                'Status',
+                'Punter Full Name',
+                'Punter Email',
+                'Punter Phone',
+                'Punter BVN',
+                'Punter NIN',
+                'Punter Gender',
+                'Punter Address'
+            ]);
+
+            // Add transaction data
+            foreach ($transactions as $transaction) {
+                fputcsv($file, [
+                    $transaction->transaction_reference,
+                    $transaction->transaction_date ? date('Y-m-d', strtotime($transaction->transaction_date)) : '',
+                    number_format($transaction->bet_amount, 2),
+                    number_format($transaction->winning_amount, 2),
+                    number_format($transaction->tax_amount, 2),
+                    $transaction->game_type ?: 'N/A',
+                    $transaction->status,
+                    $transaction->punter_full_name ?: 'N/A',
+                    $transaction->punter_email ?: 'N/A',
+                    $transaction->punter_telephone ?: 'N/A',
+                    $transaction->punter_bvn ?: 'N/A',
+                    $transaction->punter_nin ?: 'N/A',
+                    $transaction->punter_gender ?: 'N/A',
+                    $transaction->punter_contact_address ?: 'N/A'
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }

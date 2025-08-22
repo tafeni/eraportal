@@ -320,11 +320,16 @@ Route::middleware(['auth', 'operator'])->group(function () {
     
     // Taxpayers
     Route::get('/operator/taxpayers', [OperatorTaxpayerController::class, 'index'])->name('operator.taxpayers.index');
+    Route::get('/operator/taxpayers/export', [OperatorTaxpayerController::class, 'export'])->name('operator.taxpayers.export');
+    Route::get('/operator/taxpayers/{taxpayer}/edit', [OperatorTaxpayerController::class, 'edit'])->name('operator.taxpayers.edit');
+    Route::put('/operator/taxpayers/{taxpayer}', [OperatorTaxpayerController::class, 'update'])->name('operator.taxpayers.update');
     Route::get('/operator/taxpayers/{taxpayer}', [OperatorTaxpayerController::class, 'show'])->name('operator.taxpayers.show');
     
     // Transactions
     Route::get('/operator/transactions', [OperatorTransactionController::class, 'index'])->name('operator.transactions.index');
-    Route::get('/operator/transactions/{transaction}', [OperatorTransactionController::class, 'show'])->name('operator.transactions.show');
+    Route::get('/operator/transactions/{taxpayer}', [OperatorTransactionController::class, 'showTaxpayerTransactions'])->name('operator.transactions.taxpayer');
+    Route::get('/operator/transactions/{taxpayer}/export', [OperatorTransactionController::class, 'exportTaxpayerTransactions'])->name('operator.transactions.taxpayer.export');
+    Route::get('/operator/transactions/transaction/{transaction}', [OperatorTransactionController::class, 'show'])->name('operator.transactions.show');
     Route::post('/operator/transactions/bulk-upload', [OperatorTransactionController::class, 'bulkUpload'])->name('operator.transactions.bulk-upload');
     Route::post('/operator/transactions/validate-taxpayer', [OperatorTransactionController::class, 'validateTaxpayer'])->name('operator.transactions.validate-taxpayer');
     Route::post('/operator/transactions/register-payerid', [OperatorTransactionController::class, 'registerPayerId'])->name('operator.transactions.register-payerid');

@@ -36,6 +36,7 @@ export default function AuthenticatedLayout({ children }) {
     const operatorMenuItems = [
         { name: 'Dashboard', href: '/operator/dashboard', icon: '📊' },
         { name: 'Transactions', href: '/operator/transactions', icon: '💳' },
+        { name: 'Taxpayers', href: '/operator/taxpayers', icon: '👥' },
         { name: 'Tax Bills', href: '/operator/tax-bills', icon: '📄' },
         { name: 'Profile', href: '/operator/profile', icon: '👤' },
         { name: 'Reports', href: '/operator/reports', icon: '📈' },

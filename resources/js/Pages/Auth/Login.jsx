@@ -19,7 +19,7 @@ export default function Login() {
       <div className="max-w-md w-full bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="bg-dark-800 px-6 py-8">
           <div className="text-center">
-            <h2 className="text-3xl font-extrabold text-white">GTP Portal</h2>
+            <h2 className="text-3xl font-extrabold text-white">Gaming Tax Pro</h2>
             <p className="mt-2 text-sm text-gray-300">
               Withholding Tax (WHT) Collection System
             </p>
@@ -27,13 +27,13 @@ export default function Login() {
         </div>
         <div className="px-6 py-8">
           <h2 className="text-2xl font-bold text-center text-gray-800 mb-8">Sign in to your account</h2>
-          
+
           {errors.email && (
             <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
               <span className="block sm:inline">{errors.email}</span>
             </div>
           )}
-          
+
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
