@@ -10,4 +10,21 @@ export default defineConfig({
         }),
         react(),
     ],
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    // Split React into its own chunk
+                    react: ['react', 'react-dom'],
+
+                    // Split common utilities
+                    vendor: ['axios', 'lodash'],
+
+                    // You can add more groups if needed (e.g., charting libraries)
+                    // charts: ['chart.js', 'd3'],
+                },
+            },
+        },
+        chunkSizeWarningLimit: 1000, // optional: silence warning up to 1MB
+    },
 });

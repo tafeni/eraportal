@@ -348,6 +348,9 @@ Route::middleware(['auth', 'operator'])->group(function () {
     Route::get('/operator/tax-bills/{taxBill}', [OperatorTaxBillController::class, 'show'])->name('operator.tax-bills.show');
     Route::post('/operator/tax-bills/{taxBill}/repair', [OperatorTaxBillController::class, 'repairTaxBillTransactions'])->name('operator.tax-bills.repair');
     Route::get('/operator/tax-bills/{taxBill}/download', [OperatorTaxBillController::class, 'downloadTaxBill'])->name('operator.tax-bills.download');
+    Route::get('/operator/tax-bills/{taxBill}/payment-gateway', [OperatorTaxBillController::class, 'paymentGateway'])->name('operator.tax-bills.payment-gateway');
+    Route::get('/operator/tax-bills/{taxBill}/print', [OperatorTaxBillController::class, 'print'])->name('operator.tax-bills.print');
+    Route::post('/operator/tax-bills/{taxBill}/send', [OperatorTaxBillController::class, 'send'])->name('operator.tax-bills.send');
     
     // New Tax Bill API endpoints for the new flow
     Route::post('/operator/tax-bills/query-transactions', [OperatorTaxBillController::class, 'queryTransactions'])->name('operator.tax-bills.query-transactions');

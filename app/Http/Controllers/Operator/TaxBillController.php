@@ -1239,4 +1239,29 @@ class TaxBillController extends Controller
             fclose($handle);
         }, $filename, $headers);
     }
+
+    /**
+     * Display payment gateway selection page for a tax bill.
+     */
+    public function paymentGateway(TaxBill $taxBill)
+    {
+        $user = Auth::user();
+        
+        if (!$user->isOperator()) {
+            abort(403, 'Access denied.');
+        }
+
+        // Ensure the tax bill belongs to the authenticated operator
+        if ($taxBill->operator_id !== $user->operator->id) {
+            abort(403, 'Access denied. This tax bill does not belong to your organization.');
+        }
+
+        // Load necessary relationships
+        $taxBill->load(['taxpayer', 'operator', 'transactions']);
+
+        return Inertia::render('Operator/TaxBills/PaymentGateway', [
+            'taxBill' => $taxBill,
+            'operator' => $user->operator,
+        ]);
+    }
 }
