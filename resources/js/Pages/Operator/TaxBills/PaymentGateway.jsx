@@ -46,7 +46,7 @@ export default function PaymentGateway({ taxBill, operator }) {
         {
             id: 'upperlink',
             name: 'UPPERLINK',
-            subtitle: 'Lagos State Payment Gateway',
+            subtitle: '',
             logo: '🔗',
             url: 'https://staging-govpay.radius.africa/payments/lagos/',
             bgColor: 'bg-white',
