@@ -42,6 +42,16 @@ export default function PaymentGateway({ taxBill, operator }) {
             bgColor: 'bg-white',
             textColor: 'text-gray-900',
             subtitleColor: 'text-gray-500'
+        },
+        {
+            id: 'upperlink',
+            name: 'UPPERLINK',
+            subtitle: 'Lagos State Payment Gateway',
+            logo: '🔗',
+            url: 'https://staging-govpay.radius.africa/payments/lagos/',
+            bgColor: 'bg-white',
+            textColor: 'text-gray-900',
+            subtitleColor: 'text-blue-600'
         }
     ];
 
@@ -56,6 +66,9 @@ export default function PaymentGateway({ taxBill, operator }) {
             } else if (gateway.id === 'etranzact' || gateway.id === 'credo') {
                 // ETranzact format: base_url + bill_reference + &type=webguid
                 paymentUrl = `${gateway.url}${safeTaxBill.bill_reference}&type=webguid`;
+            } else if (gateway.id === 'upperlink') {
+                // UPPERLINK format: base_url + bill_reference
+                paymentUrl = `${gateway.url}${safeTaxBill.bill_reference}`;
             }
 
             // Log payment attempt
