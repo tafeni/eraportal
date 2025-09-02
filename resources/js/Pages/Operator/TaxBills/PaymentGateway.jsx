@@ -26,7 +26,7 @@ export default function PaymentGateway({ taxBill, operator }) {
         {
             id: 'techpay',
             name: 'TechPay',
-            subtitle: '',
+            subtitle: 'Recommended',
             logo: '💳',
             url: 'https://test.techpay.ng/#/etax/make_payment/Webguid/',
             bgColor: 'bg-white',
