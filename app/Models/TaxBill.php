@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TaxBill extends Model
 {
@@ -25,6 +26,12 @@ class TaxBill extends Model
         'revenue_code_id',
         'web_guid',
         'web_guid_response',
+        'paid_at',
+        'payment_amount',
+        'payment_method',
+        'payment_channel',
+        'payment_failure_reason',
+        'last_payment_attempt',
     ];
 
     protected $casts = [
@@ -32,7 +39,10 @@ class TaxBill extends Model
         'period_end' => 'date',
         'due_date' => 'date',
         'payment_date' => 'date',
+        'paid_at' => 'datetime',
+        'last_payment_attempt' => 'datetime',
         'total_amount' => 'decimal:2',
+        'payment_amount' => 'decimal:2',
         'payment_reference' => 'json',
         'web_guid_response' => 'json',
     ];
@@ -75,5 +85,45 @@ class TaxBill extends Model
     public function revenueCode(): BelongsTo
     {
         return $this->belongsTo(RevenueCode::class);
+    }
+
+    /**
+     * Get the payment notifications for this tax bill.
+     */
+    public function paymentNotifications(): HasMany
+    {
+        return $this->hasMany(PaymentNotification::class);
+    }
+
+    /**
+     * Get the latest payment notification for this tax bill.
+     */
+    public function latestPaymentNotification(): HasOne
+    {
+        return $this->hasOne(PaymentNotification::class)->latestOfMany();
+    }
+
+    /**
+     * Check if the tax bill has been paid.
+     */
+    public function isPaid(): bool
+    {
+        return $this->status === 'paid';
+    }
+
+    /**
+     * Check if the tax bill is overdue.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->due_date && $this->due_date->isPast() && !$this->isPaid();
+    }
+
+    /**
+     * Get the formatted total amount.
+     */
+    public function getFormattedAmountAttribute(): string
+    {
+        return number_format($this->total_amount, 2);
     }
 }

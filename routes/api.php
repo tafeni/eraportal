@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\Api\DocumentationController;
+use App\Http\Controllers\Api\PaymentWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -39,4 +40,13 @@ Route::prefix('v1')->group(function () {
     
     // Get transactions for a specific tax bill
     Route::get('/tax-bills/{billReference}/transactions', [ApiController::class, 'getTaxBillTransactions']);
+});
+
+// Webhook routes for payment gateway notifications (IRS)
+Route::prefix('webhook')->group(function () {
+    // Payment notification webhook for IRS
+    Route::post('/payment-notification', [PaymentWebhookController::class, 'handlePaymentNotification']);
+    
+    // Webhook status endpoint
+    Route::get('/payment-notification/status', [PaymentWebhookController::class, 'getWebhookStatus']);
 });
