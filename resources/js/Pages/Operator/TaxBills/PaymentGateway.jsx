@@ -79,8 +79,8 @@ export default function PaymentGateway({ taxBill, operator }) {
                 url: paymentUrl
             });
 
-            // Redirect to payment gateway in the same window
-            window.location.href = paymentUrl;
+            // Open payment gateway in a new tab
+            window.open(paymentUrl, '_blank', 'noopener,noreferrer');
 
         } catch (error) {
             console.error('Payment gateway error:', error);
