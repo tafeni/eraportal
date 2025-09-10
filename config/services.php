@@ -32,15 +32,15 @@ return [
     ],
 
     'payerid' => [
-        'api_url' => env('PAYERID_API_URL', 'https://revpay.ebs-rcm.com/Interface/CreatePIDNIN'),
+        'api_url' => env('PAYERID_API_URL', 'https://revpay.ebs-rcm.com/BankPay/interface/CreatePIDNIN'),
         'client_id' => env('ABC_CLIENT_ID'),
         'key' => env('ABC_KEY'),
-        'state' => env('WEBGUID_STATE', 'xxsg'),
+        'state' => env('WEBGUID_STATE', 'LASG'),
     ],
 
     'webguid' => [
-        'url' => env('WEBGUID_API_URL', 'https://revpay.ebs-rcm.com/Interface/Webguid'),
-        'state' => env('WEBGUID_STATE', 'XXSG'),
+        'url' => env('WEBGUID_API_URL', 'https://revpay.ebs-rcm.com/BankPay/interface/Webguid'),
+        'state' => env('WEBGUID_STATE', 'LASG'),
         'key' => env('ABC_KEY'),
         'client_id' => env('ABC_CLIENT_ID'),
     ],
