@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 
 export default function Index({ operators, filters, flash }) {
@@ -30,14 +30,14 @@ export default function Index({ operators, filters, flash }) {
 
   const getSortIcon = (field) => {
     if (searchParams.sort !== field) return null;
-    return searchParams.direction === 'asc' ? '↑' : '↓';
+    return searchParams.direction === 'asc' ? 'â†‘' : 'â†“';
   };
-  
+
   const handleDeleteClick = (operator) => {
     setOperatorToDelete(operator);
     setShowDeleteModal(true);
   };
-  
+
   const confirmDelete = () => {
     setIsDeleting(true);
     destroy(route('operators.destroy', operatorToDelete.id), {
@@ -51,14 +51,14 @@ export default function Index({ operators, filters, flash }) {
       }
     });
   };
-  
+
   const cancelDelete = () => {
     setShowDeleteModal(false);
     setOperatorToDelete(null);
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Operators" />
 
       <div className="py-6">
@@ -72,7 +72,7 @@ export default function Index({ operators, filters, flash }) {
               Add Operator
             </Link>
           </div>
-          
+
           {/* Flash Messages */}
           {flash?.success && (
             <div className="bg-green-50 border-l-4 border-green-500 p-4 mb-6 rounded-md">
@@ -268,7 +268,7 @@ export default function Index({ operators, filters, flash }) {
           )}
         </div>
       </div>
-      
+
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto">
@@ -276,9 +276,9 @@ export default function Index({ operators, filters, flash }) {
             <div className="fixed inset-0 transition-opacity" aria-hidden="true">
               <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
             </div>
-            
+
             <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            
+
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
               <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                 <div className="sm:flex sm:items-start">
@@ -332,6 +332,6 @@ export default function Index({ operators, filters, flash }) {
           </div>
         </div>
       )}
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

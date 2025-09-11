@@ -1,14 +1,14 @@
 import React from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { 
-  Building2, 
-  Hash, 
-  Mail, 
-  Phone, 
-  User, 
-  Calendar, 
-  MapPin, 
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import {
+  Building2,
+  Hash,
+  Mail,
+  Phone,
+  User,
+  Calendar,
+  MapPin,
   AlertCircle,
   CheckCircle2,
   XCircle,
@@ -34,7 +34,7 @@ export default function Edit({ operator }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Edit Operator: ${operator.CoyRemitterName}`} />
 
       <div className="py-8">
@@ -67,7 +67,7 @@ export default function Edit({ operator }) {
               <h2 className="text-lg font-medium text-gray-800">Operator Information</h2>
               <p className="text-sm text-gray-500 mt-1">Update operator details</p>
             </div>
-            
+
             <form onSubmit={handleSubmit} className="p-6">
               <div className="grid grid-cols-1 gap-y-8 gap-x-6 sm:grid-cols-6">
                 {/* Corporate Tax Name */}
@@ -86,8 +86,8 @@ export default function Edit({ operator }) {
                       value={data.CoyRemitterName}
                       onChange={(e) => setData('CoyRemitterName', e.target.value)}
                       className={`pl-10 shadow-sm block w-full sm:text-sm rounded-md py-2 px-3 ${
-                        errors.CoyRemitterName 
-                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
+                        errors.CoyRemitterName
+                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500'
                           : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                       }`}
                       placeholder="Enter company name"
@@ -117,8 +117,8 @@ export default function Edit({ operator }) {
                       value={data.rc_number}
                       onChange={(e) => setData('rc_number', e.target.value)}
                       className={`pl-10 shadow-sm block w-full sm:text-sm rounded-md py-2 px-3 ${
-                        errors.rc_number 
-                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
+                        errors.rc_number
+                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500'
                           : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                       }`}
                       placeholder="Enter RC number"
@@ -148,8 +148,8 @@ export default function Edit({ operator }) {
                       value={data.email}
                       onChange={(e) => setData('email', e.target.value)}
                       className={`pl-10 shadow-sm block w-full sm:text-sm rounded-md py-2 px-3 ${
-                        errors.email 
-                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
+                        errors.email
+                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500'
                           : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                       }`}
                       placeholder="company@example.com"
@@ -179,8 +179,8 @@ export default function Edit({ operator }) {
                       value={data.phone}
                       onChange={(e) => setData('phone', e.target.value)}
                       className={`pl-10 shadow-sm block w-full sm:text-sm rounded-md py-2 px-3 ${
-                        errors.phone 
-                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
+                        errors.phone
+                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500'
                           : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                       }`}
                       placeholder="+234 XXX XXX XXXX"
@@ -210,8 +210,8 @@ export default function Edit({ operator }) {
                       value={data.contact_person}
                       onChange={(e) => setData('contact_person', e.target.value)}
                       className={`pl-10 shadow-sm block w-full sm:text-sm rounded-md py-2 px-3 ${
-                        errors.contact_person 
-                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
+                        errors.contact_person
+                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500'
                           : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                       }`}
                       placeholder="Full name of contact person"
@@ -237,8 +237,8 @@ export default function Edit({ operator }) {
                       value={data.status}
                       onChange={(e) => setData('status', e.target.value)}
                       className={`shadow-sm block w-full sm:text-sm rounded-md py-2 pl-3 pr-10 ${
-                        errors.status 
-                          ? 'border-red-300 text-red-900 focus:outline-none focus:ring-red-500 focus:border-red-500' 
+                        errors.status
+                          ? 'border-red-300 text-red-900 focus:outline-none focus:ring-red-500 focus:border-red-500'
                           : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                       }`}
                     >
@@ -276,8 +276,8 @@ export default function Edit({ operator }) {
                       value={data.registration_date}
                       onChange={(e) => setData('registration_date', e.target.value)}
                       className={`pl-10 shadow-sm block w-full sm:text-sm rounded-md py-2 px-3 ${
-                        errors.registration_date 
-                          ? 'border-red-300 text-red-900 focus:outline-none focus:ring-red-500 focus:border-red-500' 
+                        errors.registration_date
+                          ? 'border-red-300 text-red-900 focus:outline-none focus:ring-red-500 focus:border-red-500'
                           : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                       }`}
                     />
@@ -306,8 +306,8 @@ export default function Edit({ operator }) {
                       value={data.address}
                       onChange={(e) => setData('address', e.target.value)}
                       className={`pl-10 shadow-sm block w-full sm:text-sm rounded-md py-2 px-3 ${
-                        errors.address 
-                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500' 
+                        errors.address
+                          ? 'border-red-300 text-red-900 placeholder-red-300 focus:outline-none focus:ring-red-500 focus:border-red-500'
                           : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                       }`}
                       placeholder="Enter full company address"
@@ -353,6 +353,6 @@ export default function Edit({ operator }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

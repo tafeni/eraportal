@@ -1,12 +1,12 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/Components/ui/card';
 import { User, Mail, Shield, Calendar, Building, Phone, MapPin, Badge, Edit, ArrowLeft, UserCog, CheckCircle, Clock } from 'lucide-react';
 
 export default function Show({ title, user, operatorData }) {
   return (
-    <MainLayout title={title}>
+    <AuthenticatedLayout title={title}>
       <Head title={title || "User Details"} />
 
       <div className="py-6">
@@ -17,7 +17,7 @@ export default function Show({ title, user, operatorData }) {
               <div>
                 <h2 className="text-2xl font-bold text-white">{user.name}</h2>
                 <p className="text-slate-300">
-                  {user.email} · <span className="capitalize">{user.role}</span>
+                  {user.email} Â· <span className="capitalize">{user.role}</span>
                 </p>
               </div>
               <div className="flex items-center">
@@ -232,6 +232,6 @@ export default function Show({ title, user, operatorData }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

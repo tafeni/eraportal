@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
-import MainLayout from '../../Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { 
   Search, 
   UserPlus, 
@@ -66,7 +66,7 @@ const Index = ({ title, users, flash }) => {
   };
   
   return (
-    <MainLayout title={title}>
+    <AuthenticatedLayout>
       <Head title={title} />
       
       {/* Header Section */}
@@ -299,7 +299,7 @@ const Index = ({ title, users, flash }) => {
           </div>
         </div>
       )}
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 };
 

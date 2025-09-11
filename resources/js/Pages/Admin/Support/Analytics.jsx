@@ -1,13 +1,13 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { 
-    ArrowLeft, 
-    TrendingUp, 
-    Clock, 
-    Users, 
-    BarChart3, 
-    PieChart, 
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import {
+    ArrowLeft,
+    TrendingUp,
+    Clock,
+    Users,
+    BarChart3,
+    PieChart,
     Calendar,
     Award,
     Target,
@@ -43,9 +43,9 @@ export default function Analytics({ analytics }) {
     };
 
     return (
-        <MainLayout>
+        <AuthenticatedLayout>
             <Head title="Support Analytics" />
-            
+
             <div className="py-6">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Header */}
@@ -130,12 +130,12 @@ export default function Analytics({ analytics }) {
                                     Tickets by Status
                                 </h3>
                             </div>
-                            
+
                             <div className="space-y-4">
                                 {analytics.tickets_by_status?.map((item) => (
                                     <div key={item.status} className="flex items-center justify-between">
                                         <div className="flex items-center space-x-3">
-                                            <div 
+                                            <div
                                                 className="w-4 h-4 rounded-full"
                                                 style={{ backgroundColor: getStatusColor(item.status) }}
                                             ></div>
@@ -146,9 +146,9 @@ export default function Analytics({ analytics }) {
                                         <div className="flex items-center space-x-2">
                                             <span className="text-sm font-bold text-gray-900">{item.count}</span>
                                             <div className="w-20 bg-gray-200 rounded-full h-2">
-                                                <div 
+                                                <div
                                                     className="h-2 rounded-full"
-                                                    style={{ 
+                                                    style={{
                                                         backgroundColor: getStatusColor(item.status),
                                                         width: `${(item.count / Math.max(...analytics.tickets_by_status.map(s => s.count))) * 100}%`
                                                     }}
@@ -168,12 +168,12 @@ export default function Analytics({ analytics }) {
                                     Tickets by Priority
                                 </h3>
                             </div>
-                            
+
                             <div className="space-y-4">
                                 {analytics.tickets_by_priority?.map((item) => (
                                     <div key={item.priority} className="flex items-center justify-between">
                                         <div className="flex items-center space-x-3">
-                                            <div 
+                                            <div
                                                 className="w-4 h-4 rounded-full"
                                                 style={{ backgroundColor: getPriorityColor(item.priority) }}
                                             ></div>
@@ -184,9 +184,9 @@ export default function Analytics({ analytics }) {
                                         <div className="flex items-center space-x-2">
                                             <span className="text-sm font-bold text-gray-900">{item.count}</span>
                                             <div className="w-20 bg-gray-200 rounded-full h-2">
-                                                <div 
+                                                <div
                                                     className="h-2 rounded-full"
-                                                    style={{ 
+                                                    style={{
                                                         backgroundColor: getPriorityColor(item.priority),
                                                         width: `${(item.count / Math.max(...analytics.tickets_by_priority.map(p => p.count))) * 100}%`
                                                     }}
@@ -208,14 +208,14 @@ export default function Analytics({ analytics }) {
                                     Tickets by Category
                                 </h3>
                             </div>
-                            
+
                             <div className="space-y-4">
                                 {analytics.tickets_by_category?.map((item, index) => (
                                     <div key={item.category} className="flex items-center justify-between">
                                         <div className="flex items-center space-x-3">
-                                            <div 
+                                            <div
                                                 className="w-4 h-4 rounded-full bg-gradient-to-r"
-                                                style={{ 
+                                                style={{
                                                     background: `linear-gradient(45deg, hsl(${index * 60}, 70%, 60%), hsl(${index * 60 + 30}, 70%, 50%))`
                                                 }}
                                             ></div>
@@ -226,9 +226,9 @@ export default function Analytics({ analytics }) {
                                         <div className="flex items-center space-x-2">
                                             <span className="text-sm font-bold text-gray-900">{item.count}</span>
                                             <div className="w-20 bg-gray-200 rounded-full h-2">
-                                                <div 
+                                                <div
                                                     className="h-2 rounded-full"
-                                                    style={{ 
+                                                    style={{
                                                         background: `linear-gradient(45deg, hsl(${index * 60}, 70%, 60%), hsl(${index * 60 + 30}, 70%, 50%))`,
                                                         width: `${(item.count / Math.max(...analytics.tickets_by_category.map(c => c.count))) * 100}%`
                                                     }}
@@ -248,7 +248,7 @@ export default function Analytics({ analytics }) {
                                     Monthly Trend (Last 12 Months)
                                 </h3>
                             </div>
-                            
+
                             <div className="space-y-3">
                                 {analytics.tickets_by_month?.map((item, index) => (
                                     <div key={item.month} className="flex items-center justify-between">
@@ -259,9 +259,9 @@ export default function Analytics({ analytics }) {
                                         </div>
                                         <div className="flex items-center space-x-2 flex-1 ml-4">
                                             <div className="flex-1 bg-gray-200 rounded-full h-2">
-                                                <div 
+                                                <div
                                                     className="h-2 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600"
-                                                    style={{ 
+                                                    style={{
                                                         width: `${(item.count / Math.max(...analytics.tickets_by_month.map(m => m.count))) * 100}%`
                                                     }}
                                                 ></div>
@@ -282,7 +282,7 @@ export default function Analytics({ analytics }) {
                                 Top Operators by Ticket Volume
                             </h3>
                         </div>
-                        
+
                         <div className="overflow-x-auto">
                             <table className="min-w-full">
                                 <thead>
@@ -299,8 +299,8 @@ export default function Analytics({ analytics }) {
                                             <td className="py-3 px-4">
                                                 <div className="flex items-center">
                                                     <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white ${
-                                                        index === 0 ? 'bg-yellow-500' : 
-                                                        index === 1 ? 'bg-gray-400' : 
+                                                        index === 0 ? 'bg-yellow-500' :
+                                                        index === 1 ? 'bg-gray-400' :
                                                         index === 2 ? 'bg-orange-600' : 'bg-blue-500'
                                                     }`}>
                                                         {index + 1}
@@ -320,9 +320,9 @@ export default function Analytics({ analytics }) {
                                             <td className="py-3 px-4">
                                                 <div className="flex items-center space-x-2">
                                                     <div className="flex-1 bg-gray-200 rounded-full h-2 max-w-24">
-                                                        <div 
+                                                        <div
                                                             className="h-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-600"
-                                                            style={{ 
+                                                            style={{
                                                                 width: `${(operator.ticket_count / Math.max(...analytics.top_operators.map(o => o.ticket_count))) * 100}%`
                                                             }}
                                                         ></div>
@@ -342,7 +342,7 @@ export default function Analytics({ analytics }) {
                             <Clock className="w-5 h-5 mr-2 text-blue-600" />
                             Resolution Time Analysis
                         </h3>
-                        
+
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                             <div className="text-center">
                                 <div className="text-2xl font-bold text-blue-600 mb-1">
@@ -372,6 +372,6 @@ export default function Analytics({ analytics }) {
                     </div>
                 </div>
             </div>
-        </MainLayout>
+        </AuthenticatedLayout>
     );
 }

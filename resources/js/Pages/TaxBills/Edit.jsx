@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Edit({ taxBill }) {
   const { data, setData, put, processing, errors } = useForm({
@@ -14,7 +14,7 @@ export default function Edit({ taxBill }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Edit Tax Bill: ${taxBill.bill_reference}`} />
 
       <div className="py-6">
@@ -44,7 +44,7 @@ export default function Edit({ taxBill }) {
                 Edit tax bill details. Note that you can only edit due date and status for pending bills.
               </p>
             </div>
-            
+
             <div className="border-t border-gray-200 px-4 py-5 sm:p-6">
               <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
                 {/* Bill Reference (Read-only) */}
@@ -115,7 +115,7 @@ export default function Edit({ taxBill }) {
                   <div className="mt-1">
                     <input
                       type="text"
-                      value={`₦${taxBill.total_amount.toLocaleString()}`}
+                      value={`â‚¦${taxBill.total_amount.toLocaleString()}`}
                       readOnly
                       className="bg-gray-50 shadow-sm block w-full sm:text-sm border-gray-300 rounded-md"
                     />
@@ -223,6 +223,6 @@ export default function Edit({ taxBill }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

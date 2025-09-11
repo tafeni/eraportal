@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Create({ operators, taxpayers }) {
   const { data, setData, post, processing, errors } = useForm({
@@ -41,7 +41,7 @@ export default function Create({ operators, taxpayers }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Add Transaction" />
 
       <div className="py-6">
@@ -162,7 +162,7 @@ export default function Create({ operators, taxpayers }) {
                     </label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 sm:text-sm">₦</span>
+                        <span className="text-gray-500 sm:text-sm">â‚¦</span>
                       </div>
                       <input
                         type="number"
@@ -187,7 +187,7 @@ export default function Create({ operators, taxpayers }) {
                     </label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 sm:text-sm">₦</span>
+                        <span className="text-gray-500 sm:text-sm">â‚¦</span>
                       </div>
                       <input
                         type="number"
@@ -238,7 +238,7 @@ export default function Create({ operators, taxpayers }) {
                     </label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 sm:text-sm">₦</span>
+                        <span className="text-gray-500 sm:text-sm">â‚¦</span>
                       </div>
                       <input
                         type="number"
@@ -325,6 +325,6 @@ export default function Create({ operators, taxpayers }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

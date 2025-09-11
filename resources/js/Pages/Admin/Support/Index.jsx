@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { 
-    Ticket, 
-    Users, 
-    Clock, 
-    CheckCircle, 
-    AlertTriangle, 
-    Search, 
-    Filter, 
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import {
+    Ticket,
+    Users,
+    Clock,
+    CheckCircle,
+    AlertTriangle,
+    Search,
+    Filter,
     Download,
     UserCheck,
     MessageSquare,
@@ -41,8 +41,8 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
     };
 
     const handleTicketSelect = (ticketId) => {
-        setSelectedTickets(prev => 
-            prev.includes(ticketId) 
+        setSelectedTickets(prev =>
+            prev.includes(ticketId)
                 ? prev.filter(id => id !== ticketId)
                 : [...prev, ticketId]
         );
@@ -90,9 +90,9 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
     };
 
     return (
-        <MainLayout>
+        <AuthenticatedLayout>
             <Head title="Support Management" />
-            
+
             <div className="py-6">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Header */}
@@ -414,6 +414,6 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
                     </div>
                 </div>
             </div>
-        </MainLayout>
+        </AuthenticatedLayout>
     );
 }

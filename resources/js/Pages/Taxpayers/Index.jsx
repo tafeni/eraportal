@@ -1,14 +1,14 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Index({ taxpayers, filters }) {
   // Add default values to prevent undefined errors
   taxpayers = taxpayers || { data: [], links: {}, meta: { total: 0 } };
   filters = filters || {};
-  
+
   return (
-    <MainLayout title="Taxpayer Management">
+    <AuthenticatedLayout title="Taxpayer Management">
       <Head title="Taxpayer Management" />
 
       <div className="py-6">
@@ -31,7 +31,7 @@ export default function Index({ taxpayers, filters }) {
                 Register and manage taxpayer IDs for betting customers
               </p>
             </div>
-            
+
             <div className="p-6">
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
@@ -72,8 +72,8 @@ export default function Index({ taxpayers, filters }) {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                              taxpayer.status === 'active' ? 'bg-green-100 text-green-800' : 
-                              taxpayer.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
+                              taxpayer.status === 'active' ? 'bg-green-100 text-green-800' :
+                              taxpayer.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                               'bg-red-100 text-red-800'
                             }`}>
                               {taxpayer.status}
@@ -108,6 +108,6 @@ export default function Index({ taxpayers, filters }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

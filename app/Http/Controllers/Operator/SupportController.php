@@ -14,21 +14,34 @@ class SupportController extends Controller
 {
     public function index()
     {
-        $operator = Auth::user()->operator;
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
         
-        // Get recent support tickets for this operator
-        $recentTickets = SupportTicket::where('operator_id', $operator->id)
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get();
+        // Check if user has an operator relationship
+        if (!$operator) {
+            // If no operator relationship exists, create default data or redirect
+            $recentTickets = collect([]);
+            $supportStats = [
+                'total_tickets' => 0,
+                'open_tickets' => 0,
+                'resolved_tickets' => 0,
+                'avg_response_time' => 'N/A',
+            ];
+        } else {
+            // Get recent support tickets for this operator
+            $recentTickets = SupportTicket::where('operator_id', $operator->id)
+                ->orderBy('created_at', 'desc')
+                ->limit(5)
+                ->get();
 
-        // Support statistics
-        $supportStats = [
-            'total_tickets' => SupportTicket::where('operator_id', $operator->id)->count(),
-            'open_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'open')->count(),
-            'resolved_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'resolved')->count(),
-            'avg_response_time' => '2 hours', // This could be calculated from actual data
-        ];
+            // Support statistics
+            $supportStats = [
+                'total_tickets' => SupportTicket::where('operator_id', $operator->id)->count(),
+                'open_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'open')->count(),
+                'resolved_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'resolved')->count(),
+                'avg_response_time' => '2 hours', // This could be calculated from actual data
+            ];
+        }
 
         // FAQ data
         $faqs = [
@@ -107,7 +120,14 @@ class SupportController extends Controller
 
     public function create()
     {
-        $operator = Auth::user()->operator;
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
+        
+        // If no operator relationship, redirect or show error
+        if (!$operator) {
+            return redirect()->route('operator.support.index')
+                ->with('error', 'Operator profile not found. Please contact administrator.');
+        }
         
         return Inertia::render('Operator/Support/CreateTicket', [
             'operator' => $operator
@@ -116,7 +136,14 @@ class SupportController extends Controller
 
     public function store(Request $request)
     {
-        $operator = Auth::user()->operator;
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
+        
+        // If no operator relationship, redirect with error
+        if (!$operator) {
+            return redirect()->route('operator.support.index')
+                ->with('error', 'Operator profile not found. Please contact administrator.');
+        }
         
         $request->validate([
             'subject' => 'required|string|max:255',
@@ -157,7 +184,14 @@ class SupportController extends Controller
 
     public function show(SupportTicket $ticket)
     {
-        $operator = Auth::user()->operator;
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
+        
+        // If no operator relationship, redirect with error
+        if (!$operator) {
+            return redirect()->route('operator.support.index')
+                ->with('error', 'Operator profile not found. Please contact administrator.');
+        }
         
         // Ensure the ticket belongs to the current operator
         if ($ticket->operator_id !== $operator->id) {

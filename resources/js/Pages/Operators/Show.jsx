@@ -1,10 +1,10 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Show({ operator, stats }) {
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Operator: ${operator.CoyRemitterName}`} />
 
       <div className="py-6">
@@ -33,7 +33,7 @@ export default function Show({ operator, stats }) {
             <div className="bg-white overflow-hidden shadow rounded-lg">
               <div className="px-4 py-5 sm:p-6">
                 <dt className="text-sm font-medium text-gray-500 truncate">Total Tax Paid</dt>
-                <dd className="mt-1 text-3xl font-semibold text-green-600">₦{stats.totalTaxPaid}</dd>
+                <dd className="mt-1 text-3xl font-semibold text-green-600">â‚¦{stats.totalTaxPaid}</dd>
               </div>
             </div>
 
@@ -163,7 +163,7 @@ export default function Show({ operator, stats }) {
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {new Date(bill.period_start).toLocaleDateString()} - {new Date(bill.period_end).toLocaleDateString()}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{bill.total_amount.toLocaleString()}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">â‚¦{bill.total_amount.toLocaleString()}</td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span
                               className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
@@ -255,13 +255,13 @@ export default function Show({ operator, stats }) {
                             {transaction.taxpayer ? transaction.taxpayer.full_name : 'N/A'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.bet_amount.toLocaleString()}
+                            â‚¦{transaction.bet_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.winning_amount.toLocaleString()}
+                            â‚¦{transaction.winning_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.tax_amount.toLocaleString()}
+                            â‚¦{transaction.tax_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {new Date(transaction.transaction_date).toLocaleString()}
@@ -287,6 +287,6 @@ export default function Show({ operator, stats }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

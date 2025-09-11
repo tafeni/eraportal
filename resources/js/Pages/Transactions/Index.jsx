@@ -1,29 +1,29 @@
 import React, { useState } from 'react';
 import { Head, usePage, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Index({ transactions, operators, filters }) {
   // Add default values to prevent undefined errors
   transactions = transactions || { data: [], links: {}, meta: { total: 0 } };
   operators = operators || [];
   filters = filters || {};
-  
+
   // Get flash messages
   const { flash } = usePage().props;
-  
+
   // State for import modal
   const [showImportModal, setShowImportModal] = useState(false);
   const [showErrorDetails, setShowErrorDetails] = useState(false);
-  
+
   // Get error summary from flash if available
   const errorSummary = flash && flash.errorSummary ? flash.errorSummary : [];
   const importErrors = flash && flash.importErrors ? flash.importErrors : [];
-  
+
   // Form for import
   const { data, setData, post, processing, errors, reset } = useForm({
     csv_file: null,
   });
-  
+
   const handleImport = (e) => {
     e.preventDefault();
     post(route('transactions.import'), {
@@ -37,13 +37,13 @@ export default function Index({ transactions, operators, filters }) {
       }
     });
   };
-  
+
   // Helper function to format currency
   const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null) return '₦0.00';
+    if (amount === undefined || amount === null) return 'â‚¦0.00';
     return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })
       .format(amount)
-      .replace('NGN', '₦');
+      .replace('NGN', 'â‚¦');
   };
 
   // Add alert component for displaying messages
@@ -62,17 +62,17 @@ export default function Index({ transactions, operators, filters }) {
   };
 
   return (
-    <MainLayout title="Transactions">
+    <AuthenticatedLayout title="Transactions">
       <Head title="Transactions" />
 
       <div className="py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
+
           {/* Flash Messages */}
           {flash && flash.success && <Alert type="success" message={flash.success} />}
           {flash && flash.error && <Alert type="error" message={flash.error} />}
           {flash && flash.warning && <Alert type="warning" message={flash.warning} />}
-          
+
           {/* Error Summary Display */}
           {errorSummary && errorSummary.length > 0 && (
             <div className="bg-red-50 border-l-4 border-red-400 p-4 mb-4">
@@ -191,7 +191,7 @@ export default function Index({ transactions, operators, filters }) {
                           Cancel
                         </button>
                       </div>
-                      
+
                       {/* Error Details Section */}
                       {(showErrorDetails || Object.keys(errors).length > 0) && (
                         <div className="mt-4 p-4 bg-red-50 rounded-md">
@@ -201,7 +201,7 @@ export default function Index({ transactions, operators, filters }) {
                               <li key={key}>{errors[key]}</li>
                             ))}
                           </ul>
-                          
+
                           {/* Common CSV Import Issues */}
                           <div className="mt-4">
                             <h5 className="text-sm font-medium text-red-700">Common CSV Import Issues:</h5>
@@ -214,7 +214,7 @@ export default function Index({ transactions, operators, filters }) {
                           </div>
                         </div>
                       )}
-                      
+
                       {/* Detailed Error List */}
                       {importErrors && importErrors.length > 0 && (
                         <div className="mt-4 max-h-60 overflow-y-auto p-4 bg-red-50 rounded-md">
@@ -232,7 +232,7 @@ export default function Index({ transactions, operators, filters }) {
               </div>
             </div>
           )}
-          
+
           {/* Transactions Table */}
           <div className="bg-white rounded-md shadow overflow-hidden">
             <div className="px-4 py-5 sm:px-6 bg-gradient-to-r from-green-700 to-green-900">
@@ -241,7 +241,7 @@ export default function Index({ transactions, operators, filters }) {
                 View and manage betting transaction records with detailed taxpayer information
               </p>
             </div>
-            
+
             <div className="p-6">
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
@@ -290,30 +290,30 @@ export default function Index({ transactions, operators, filters }) {
                           </td>
                           <td className="px-6 py-4">
                             <div className="text-sm text-gray-900">
-                              {transaction.punter_full_name || 
-                                (transaction.taxpayer ? 
-                                  `${transaction.taxpayer.first_name} ${transaction.taxpayer.last_name}` : 
+                              {transaction.punter_full_name ||
+                                (transaction.taxpayer ?
+                                  `${transaction.taxpayer.first_name} ${transaction.taxpayer.last_name}` :
                                   'Unknown Punter')}
                             </div>
                             <div className="text-xs text-gray-500 space-y-1">
                               <div>Tax ID: {transaction.taxpayer?.tax_id || 'N/A'}</div>
-                              {(transaction.punter_bvn || transaction.taxpayer?.bvn) && 
+                              {(transaction.punter_bvn || transaction.taxpayer?.bvn) &&
                                 <div>BVN: {transaction.punter_bvn || transaction.taxpayer.bvn}</div>}
-                              {(transaction.punter_nin || transaction.taxpayer?.nin) && 
+                              {(transaction.punter_nin || transaction.taxpayer?.nin) &&
                                 <div>NIN: {transaction.punter_nin || transaction.taxpayer.nin}</div>}
-                              {(transaction.punter_gender || transaction.taxpayer?.gender) && 
+                              {(transaction.punter_gender || transaction.taxpayer?.gender) &&
                                 <div>Gender: {transaction.punter_gender || transaction.taxpayer.gender}</div>}
                             </div>
                           </td>
                           <td className="px-6 py-4">
                             <div className="text-xs text-gray-500 space-y-1">
-                              {(transaction.punter_email || transaction.taxpayer?.email) && 
+                              {(transaction.punter_email || transaction.taxpayer?.email) &&
                                 <div>Email: {transaction.punter_email || transaction.taxpayer.email}</div>}
-                              {(transaction.punter_telephone || transaction.taxpayer?.phone) && 
+                              {(transaction.punter_telephone || transaction.taxpayer?.phone) &&
                                 <div>Phone: {transaction.punter_telephone || transaction.taxpayer.phone}</div>}
-                              {transaction.punter_contact_address && 
+                              {transaction.punter_contact_address &&
                                 <div>Address: {transaction.punter_contact_address}</div>}
-                              {!transaction.punter_contact_address && transaction.taxpayer?.local_government && 
+                              {!transaction.punter_contact_address && transaction.taxpayer?.local_government &&
                                 <div>LGA: {transaction.taxpayer.local_government}</div>}
                             </div>
                           </td>
@@ -342,16 +342,16 @@ export default function Index({ transactions, operators, filters }) {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm text-gray-500">
-                              {transaction.transaction_date ? 
-                                new Date(transaction.transaction_date).toLocaleDateString() : 
+                              {transaction.transaction_date ?
+                                new Date(transaction.transaction_date).toLocaleDateString() :
                                 'N/A'}
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                              transaction.status === 'billed' ? 'bg-blue-100 text-blue-800' : 
-                              transaction.status === 'paid' ? 'bg-green-100 text-green-800' : 
-                              transaction.status === 'cancelled' ? 'bg-red-100 text-red-800' : 
+                              transaction.status === 'billed' ? 'bg-blue-100 text-blue-800' :
+                              transaction.status === 'paid' ? 'bg-green-100 text-green-800' :
+                              transaction.status === 'cancelled' ? 'bg-red-100 text-red-800' :
                               'bg-yellow-100 text-yellow-800'
                             }`}>
                               {transaction.status || 'unbilled'}
@@ -378,6 +378,6 @@ export default function Index({ transactions, operators, filters }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

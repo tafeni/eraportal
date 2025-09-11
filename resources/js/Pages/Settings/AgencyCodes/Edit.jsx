@@ -3,7 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Save, Building2 } from 'lucide-react';
 
 // Layouts
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Edit({ agencyCode }) {
   const { data, setData, put, processing, errors } = useForm({
@@ -18,7 +18,7 @@ export default function Edit({ agencyCode }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Edit Agency Code - ${agencyCode.code}`} />
 
       <div className="min-h-screen bg-gray-50 py-8">
@@ -142,6 +142,6 @@ export default function Edit({ agencyCode }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

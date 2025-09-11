@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { 
-    Bell, 
-    CheckCircle, 
-    AlertTriangle, 
-    Info, 
-    XCircle, 
-    Clock, 
-    Eye, 
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import {
+    Bell,
+    CheckCircle,
+    AlertTriangle,
+    Info,
+    XCircle,
+    Clock,
+    Eye,
     ExternalLink,
     Filter,
     Search,
@@ -22,17 +22,20 @@ export default function Index({ notifications, stats }) {
     const [selectedFilter, setSelectedFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
 
+    // Extract notifications data from paginated response
+    const notificationsData = notifications.data || [];
+
     // Filter notifications based on selected filter and search query
-    const filteredNotifications = notifications.filter(notification => {
-        const matchesFilter = selectedFilter === 'all' || 
+    const filteredNotifications = notificationsData.filter(notification => {
+        const matchesFilter = selectedFilter === 'all' ||
             (selectedFilter === 'unread' && !notification.read_at) ||
             (selectedFilter === 'read' && notification.read_at) ||
             (selectedFilter === notification.type);
-        
-        const matchesSearch = searchQuery === '' || 
+
+        const matchesSearch = searchQuery === '' ||
             notification.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
             notification.message.toLowerCase().includes(searchQuery.toLowerCase());
-        
+
         return matchesFilter && matchesSearch;
     });
 
@@ -68,16 +71,16 @@ export default function Index({ notifications, stats }) {
         const now = new Date();
         const notificationDate = new Date(date);
         const diffInMinutes = Math.floor((now - notificationDate) / (1000 * 60));
-        
+
         if (diffInMinutes < 1) return 'Just now';
         if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-        
+
         const diffInHours = Math.floor(diffInMinutes / 60);
         if (diffInHours < 24) return `${diffInHours}h ago`;
-        
+
         const diffInDays = Math.floor(diffInHours / 24);
         if (diffInDays < 7) return `${diffInDays}d ago`;
-        
+
         return notificationDate.toLocaleDateString();
     };
 
@@ -97,9 +100,9 @@ export default function Index({ notifications, stats }) {
     };
 
     return (
-        <MainLayout>
+        <AuthenticatedLayout>
             <Head title="Notifications" />
-            
+
             <div className="py-6">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Header */}
@@ -129,7 +132,7 @@ export default function Index({ notifications, stats }) {
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                                 <div className="flex items-center">
                                     <div className="p-2 bg-red-100 rounded-lg">
@@ -141,7 +144,7 @@ export default function Index({ notifications, stats }) {
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                                 <div className="flex items-center">
                                     <div className="p-2 bg-green-100 rounded-lg">
@@ -153,7 +156,7 @@ export default function Index({ notifications, stats }) {
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                                 <div className="flex items-center">
                                     <div className="p-2 bg-purple-100 rounded-lg">
@@ -176,10 +179,10 @@ export default function Index({ notifications, stats }) {
                                 {[
                                     { key: 'all', label: 'All', count: stats.total },
                                     { key: 'unread', label: 'Unread', count: stats.unread },
-                                    { key: 'success', label: 'Success', count: notifications.filter(n => n.type === 'success').length },
-                                    { key: 'warning', label: 'Warning', count: notifications.filter(n => n.type === 'warning').length },
-                                    { key: 'error', label: 'Error', count: notifications.filter(n => n.type === 'error').length },
-                                    { key: 'info', label: 'Info', count: notifications.filter(n => n.type === 'info').length }
+                                    { key: 'success', label: 'Success', count: notificationsData.filter(n => n.type === 'success').length },
+                                    { key: 'warning', label: 'Warning', count: notificationsData.filter(n => n.type === 'warning').length },
+                                    { key: 'error', label: 'Error', count: notificationsData.filter(n => n.type === 'error').length },
+                                    { key: 'info', label: 'Info', count: notificationsData.filter(n => n.type === 'info').length }
                                 ].map(filter => (
                                     <button
                                         key={filter.key}
@@ -223,7 +226,7 @@ export default function Index({ notifications, stats }) {
                                             <div className="flex-shrink-0 mt-1">
                                                 {getNotificationIcon(notification.type)}
                                             </div>
-                                            
+
                                             {/* Content */}
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center justify-between">
@@ -238,11 +241,11 @@ export default function Index({ notifications, stats }) {
                                                         <span>{formatRelativeTime(notification.created_at)}</span>
                                                     </div>
                                                 </div>
-                                                
+
                                                 <p className={`mt-2 ${notification.read_at ? 'text-gray-600' : 'text-gray-800'}`}>
                                                     {notification.message}
                                                 </p>
-                                                
+
                                                 {/* Actions */}
                                                 <div className="mt-4 flex items-center space-x-4">
                                                     {notification.action_url && notification.action_text && (
@@ -254,7 +257,7 @@ export default function Index({ notifications, stats }) {
                                                             <ExternalLink className="ml-2 w-4 h-4" />
                                                         </button>
                                                     )}
-                                                    
+
                                                     {!notification.read_at && (
                                                         <button
                                                             onClick={() => markAsRead(notification.id)}
@@ -282,6 +285,6 @@ export default function Index({ notifications, stats }) {
                     </div>
                 </div>
             </div>
-        </MainLayout>
+        </AuthenticatedLayout>
     );
 }

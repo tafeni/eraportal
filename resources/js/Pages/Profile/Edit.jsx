@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Edit({ title, user }) {
   const { data, setData, put, processing, errors, reset } = useForm({
@@ -20,7 +20,7 @@ export default function Edit({ title, user }) {
   };
 
   return (
-    <MainLayout title={title}>
+    <AuthenticatedLayout title={title}>
       <Head title={title || "Edit Profile"} />
 
       <div className="py-6">
@@ -132,6 +132,6 @@ export default function Edit({ title, user }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

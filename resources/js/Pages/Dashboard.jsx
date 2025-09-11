@@ -1,16 +1,16 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
-import MainLayout from '../Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 // Import icons from Lucide React for consistent styling
-import { 
-  Building, 
-  Users, 
-  CheckCircle, 
-  TrendingUp, 
-  Calendar, 
-  BarChart2, 
-  Activity 
+import {
+  Building,
+  Users,
+  CheckCircle,
+  TrendingUp,
+  Calendar,
+  BarChart2,
+  Activity
 } from 'lucide-react';
 import NairaIcon from '@/Components/NairaIcon';
 
@@ -97,50 +97,50 @@ const Dashboard = ({ stats, recentTransactions, topOperators, monthlyCollection 
     taxpayersCount: 0,
     complianceRate: '0%'
   };
-  
+
   const safeRecentTransactions = recentTransactions || [];
   const safeTopOperators = topOperators || [];
-  
+
   return (
-    <MainLayout title="Dashboard">
+    <AuthenticatedLayout>
       <Head title="Dashboard" />
-      
+
       {/* Welcome Section */}
       <div className="mb-8 bg-gradient-to-r from-primary-600 to-primary-800 rounded-xl shadow-lg p-6 text-white">
         <h1 className="text-2xl font-bold">Welcome to GTP Portal Dashboard</h1>
         <p className="mt-2 text-primary-100">Monitor tax collection, compliance, and operator performance at a glance</p>
       </div>
-      
+
       {/* Stats Cards */}
       <div className="mt-6">
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard 
-            title="Total Tax Collected" 
+          <StatCard
+            title="Total Tax Collected"
             value={`₦${safeStats.totalTaxCollected}`}
-            icon={<NairaIcon />} 
-            color="from-green-500" 
-            secondaryColor="to-green-700" 
+            icon={<NairaIcon />}
+            color="from-green-500"
+            secondaryColor="to-green-700"
           />
-          <StatCard 
-            title="Registered Operators" 
-            value={safeStats.operatorsCount} 
-            icon={<Building />} 
-            color="from-blue-500" 
-            secondaryColor="to-blue-700" 
+          <StatCard
+            title="Registered Operators"
+            value={safeStats.operatorsCount}
+            icon={<Building />}
+            color="from-blue-500"
+            secondaryColor="to-blue-700"
           />
-          <StatCard 
-            title="Registered Taxpayers" 
-            value={safeStats.taxpayersCount} 
-            icon={<Users />} 
-            color="from-indigo-500" 
-            secondaryColor="to-indigo-700" 
+          <StatCard
+            title="Registered Taxpayers"
+            value={safeStats.taxpayersCount}
+            icon={<Users />}
+            color="from-indigo-500"
+            secondaryColor="to-indigo-700"
           />
-          <StatCard 
-            title="Compliance Rate" 
-            value={safeStats.complianceRate} 
-            icon={<CheckCircle />} 
-            color="from-purple-500" 
-            secondaryColor="to-purple-700" 
+          <StatCard
+            title="Compliance Rate"
+            value={safeStats.complianceRate}
+            icon={<CheckCircle />}
+            color="from-purple-500"
+            secondaryColor="to-purple-700"
           />
         </div>
       </div>
@@ -253,7 +253,7 @@ const Dashboard = ({ stats, recentTransactions, topOperators, monthlyCollection 
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 };
 

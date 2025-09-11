@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Head, router } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { 
-    TrendingUp, 
-    TrendingDown, 
-    DollarSign, 
-    FileText, 
-    BarChart3, 
-    PieChart, 
-    Calendar, 
-    Download, 
-    Filter, 
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import {
+    TrendingUp,
+    TrendingDown,
+    DollarSign,
+    FileText,
+    BarChart3,
+    PieChart,
+    Calendar,
+    Download,
+    Filter,
     Search,
     RefreshCw,
     Building,
@@ -59,7 +59,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
         start_date: dateRange?.start?.split('T')[0] || '',
         end_date: dateRange?.end?.split('T')[0] || ''
     });
-    
+
     const [activeFilters, setActiveFilters] = useState(filters || {});
     const [showFilters, setShowFilters] = useState(false);
     const [selectedTab, setSelectedTab] = useState('overview');
@@ -96,7 +96,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
     const applyFilters = () => {
         setIsLoading(true);
         console.log('Applying filters:', { activeFilters, selectedDateRange });
-        
+
         try {
             router.get('/analytics', {
                 ...activeFilters,
@@ -125,7 +125,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
             type: type,
             format: format
         });
-        
+
         window.open(`${route('analytics.export')}?${params.toString()}`, '_blank');
     };
 
@@ -203,9 +203,9 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
     ];
 
     return (
-        <MainLayout>
+        <AuthenticatedLayout>
             <Head title="Data Analytics Dashboard" />
-            
+
             <div className="py-6">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Header */}
@@ -232,8 +232,8 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                 <button
                                     onClick={() => setShowFilters(!showFilters)}
                                     className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center ${
-                                        showFilters 
-                                            ? 'bg-red-600 hover:bg-red-700 text-white' 
+                                        showFilters
+                                            ? 'bg-red-600 hover:bg-red-700 text-white'
                                             : 'bg-blue-600 hover:bg-blue-700 text-white'
                                     }`}
                                 >
@@ -285,14 +285,14 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                 <h3 className="text-lg font-semibold text-gray-900 mb-2">Advanced Query Parameters</h3>
                                 <p className="text-sm text-gray-600">Use multiple filters to create comprehensive data queries</p>
                             </div>
-                            
+
                             {/* Date Range Section */}
                             <div className="mb-6">
                                 <h4 className="text-md font-medium text-gray-800 mb-3 flex items-center">
                                     <Calendar className="w-4 h-4 mr-2 text-blue-600" />
                                     Date Period Filter
                                 </h4>
-                                
+
                                 {/* Quick Period Selection Dropdown */}
                                 <div className="mb-4">
                                     <label className="block text-sm font-medium text-gray-700 mb-2">Quick Period Selection</label>
@@ -378,7 +378,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                 </h4>
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Min Amount (₦)</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Min Amount (â‚¦)</label>
                                         <input
                                             type="number"
                                             placeholder="Minimum amount"
@@ -388,7 +388,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Max Amount (₦)</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Max Amount (â‚¦)</label>
                                         <input
                                             type="number"
                                             placeholder="Maximum amount"
@@ -720,7 +720,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                 </p>
                                             </div>
                                         </div>
-                                        
+
                                         <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-6">
                                             <div className="flex items-center justify-between mb-3">
                                                 <TrendingUp className="w-8 h-8 text-blue-600" />
@@ -733,7 +733,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                 </p>
                                             </div>
                                         </div>
-                                        
+
                                         <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-xl p-6">
                                             <div className="flex items-center justify-between mb-3">
                                                 <Activity className="w-8 h-8 text-purple-600" />
@@ -777,7 +777,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                         data={{
                                                             labels: analytics.withholding_tax.monthly_trends.map(item => item.month) || [],
                                                             datasets: [{
-                                                                label: 'Tax Collected (₦)',
+                                                                label: 'Tax Collected (â‚¦)',
                                                                 data: analytics.withholding_tax.monthly_trends.map(item => Math.max(0, parseFloat(item.total_tax) || 0)) || [],
                                                                 borderColor: 'rgb(59, 130, 246)',
                                                                 backgroundColor: 'rgba(59, 130, 246, 0.1)',
@@ -808,7 +808,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                                     borderWidth: 1,
                                                                     callbacks: {
                                                                         label: function(context) {
-                                                                            return 'Tax Collected: ₦' + new Intl.NumberFormat('en-NG').format(context.parsed.y);
+                                                                            return 'Tax Collected: â‚¦' + new Intl.NumberFormat('en-NG').format(context.parsed.y);
                                                                         }
                                                                     }
                                                                 }
@@ -817,7 +817,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                                 y: {
                                                                     beginAtZero: true,
                                                                     min: 0,
-                                                                    grid: { 
+                                                                    grid: {
                                                                         color: 'rgba(0,0,0,0.1)',
                                                                         drawBorder: false
                                                                     },
@@ -826,11 +826,11 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                                         maxTicksLimit: 6,
                                                                         callback: function(value) {
                                                                             if (value >= 1000000) {
-                                                                                return '₦' + (value / 1000000).toFixed(1) + 'M';
+                                                                                return 'â‚¦' + (value / 1000000).toFixed(1) + 'M';
                                                                             } else if (value >= 1000) {
-                                                                                return '₦' + (value / 1000).toFixed(0) + 'K';
+                                                                                return 'â‚¦' + (value / 1000).toFixed(0) + 'K';
                                                                             }
-                                                                            return '₦' + new Intl.NumberFormat('en-NG').format(value);
+                                                                            return 'â‚¦' + new Intl.NumberFormat('en-NG').format(value);
                                                                         }
                                                                     }
                                                                 },
@@ -859,7 +859,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                 </div>
                                             )}
                                         </div>
-                                        
+
                                         <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
                                             <div className="flex items-center justify-between mb-6">
                                                 <h3 className="text-lg font-semibold text-gray-900">Tax Rate Distribution</h3>
@@ -894,7 +894,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                             responsive: true,
                                                             maintainAspectRatio: false,
                                                             plugins: {
-                                                                legend: { 
+                                                                legend: {
                                                                     position: 'bottom',
                                                                     labels: {
                                                                         padding: 20,
@@ -960,7 +960,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                     labels: analytics.operators.performance.map(op => op.name) || [],
                                                     datasets: [
                                                         {
-                                                            label: 'Total Winnings (₦)',
+                                                            label: 'Total Winnings (â‚¦)',
                                                             data: analytics.operators.performance.map(op => op.total_winnings) || [],
                                                             backgroundColor: 'rgba(59, 130, 246, 0.8)',
                                                             borderColor: 'rgba(59, 130, 246, 1)',
@@ -969,7 +969,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                             borderSkipped: false,
                                                         },
                                                         {
-                                                            label: 'Tax Collected (₦)',
+                                                            label: 'Tax Collected (â‚¦)',
                                                             data: analytics.operators.performance.map(op => op.total_tax) || [],
                                                             backgroundColor: 'rgba(34, 197, 94, 0.8)',
                                                             borderColor: 'rgba(34, 197, 94, 1)',
@@ -983,7 +983,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                     responsive: true,
                                                     maintainAspectRatio: false,
                                                     plugins: {
-                                                        legend: { 
+                                                        legend: {
                                                             display: false
                                                         },
                                                         tooltip: {
@@ -997,13 +997,13 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                     scales: {
                                                         y: {
                                                             beginAtZero: true,
-                                                            grid: { 
+                                                            grid: {
                                                                 color: 'rgba(0,0,0,0.1)',
                                                                 drawBorder: false
                                                             },
                                                             ticks: {
                                                                 callback: function(value) {
-                                                                    return '₦' + new Intl.NumberFormat('en-NG').format(value);
+                                                                    return 'â‚¦' + new Intl.NumberFormat('en-NG').format(value);
                                                                 }
                                                             }
                                                         },
@@ -1040,18 +1040,18 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                     <div key={operator.id} className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200 hover:shadow-md transition-all duration-200">
                                                         <div className="flex items-center space-x-4">
                                                             <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg ${
-                                                                index === 0 ? 'bg-gradient-to-r from-yellow-400 to-yellow-600' : 
-                                                                index === 1 ? 'bg-gradient-to-r from-gray-400 to-gray-600' : 
-                                                                index === 2 ? 'bg-gradient-to-r from-orange-400 to-orange-600' : 
+                                                                index === 0 ? 'bg-gradient-to-r from-yellow-400 to-yellow-600' :
+                                                                index === 1 ? 'bg-gradient-to-r from-gray-400 to-gray-600' :
+                                                                index === 2 ? 'bg-gradient-to-r from-orange-400 to-orange-600' :
                                                                 'bg-gradient-to-r from-blue-400 to-blue-600'
                                                             }`}>
-                                                                {index === 0 ? '🏆' : index === 1 ? '🥈' : index === 2 ? '🥉' : index + 1}
+                                                                {index === 0 ? 'ðŸ†' : index === 1 ? 'ðŸ¥ˆ' : index === 2 ? 'ðŸ¥‰' : index + 1}
                                                             </div>
                                                             <div>
                                                                 <p className="font-semibold text-gray-900 text-lg">{operator.name}</p>
                                                                 <div className="flex items-center space-x-4 text-sm text-gray-600">
                                                                     <span>{formatNumber(operator.transaction_count)} transactions</span>
-                                                                    <span>•</span>
+                                                                    <span>â€¢</span>
                                                                     <span>{formatNumber(operator.unique_taxpayers || 0)} unique taxpayers</span>
                                                                 </div>
                                                             </div>
@@ -1106,7 +1106,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                 </p>
                                             </div>
                                         </div>
-                                        
+
                                         <div className="bg-gradient-to-br from-pink-50 to-pink-100 border border-pink-200 rounded-xl p-6">
                                             <div className="flex items-center justify-between mb-3">
                                                 <Calendar className="w-8 h-8 text-pink-600" />
@@ -1191,7 +1191,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                 </div>
                                             )}
                                         </div>
-                                        
+
                                         <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
                                             <div className="flex items-center justify-between mb-6">
                                                 <h3 className="text-lg font-semibold text-gray-900">Transaction Size Distribution</h3>
@@ -1226,7 +1226,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                         responsive: true,
                                                         maintainAspectRatio: false,
                                                         plugins: {
-                                                            legend: { 
+                                                            legend: {
                                                                 position: 'bottom',
                                                                 labels: {
                                                                     padding: 15,
@@ -1278,7 +1278,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                 </p>
                                             </div>
                                         </div>
-                                        
+
                                         <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-xl p-6">
                                             <div className="flex items-center justify-between mb-3">
                                                 <AlertCircle className="w-8 h-8 text-red-600" />
@@ -1350,7 +1350,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                     </div>
                                                 )}
                                             </div>
-                                            
+
                                             <div>
                                                 <h4 className="text-lg font-medium text-gray-800 mb-4">Compliance Actions</h4>
                                                 <div className="space-y-4">
@@ -1364,7 +1364,7 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                                                             Generate Report
                                                         </button>
                                                     </div>
-                                                    
+
                                                     <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                                                         <div className="flex items-center mb-2">
                                                             <AlertCircle className="w-5 h-5 text-yellow-600 mr-2" />
@@ -1422,6 +1422,6 @@ export default function Index({ analytics, operators, taxpayers, filters, dateRa
                     </div>
                 </div>
             </div>
-        </MainLayout>
+        </AuthenticatedLayout>
     );
 }

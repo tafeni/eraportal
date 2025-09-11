@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Index({ taxBills, operators, filters }) {
   // Add default values to prevent undefined errors
@@ -9,7 +9,7 @@ export default function Index({ taxBills, operators, filters }) {
   filters = filters || {};
 
   return (
-    <MainLayout title="Tax Bill Management">
+    <AuthenticatedLayout title="Tax Bill Management">
       <Head>
         <title>Tax Bill Management</title>
       </Head>
@@ -56,12 +56,12 @@ export default function Index({ taxBills, operators, filters }) {
                         {bill.operator?.name || 'Unknown Operator'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        ₦{parseFloat(bill.total_amount).toLocaleString()}
+                        â‚¦{parseFloat(bill.total_amount).toLocaleString()}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                          bill.status === 'paid' ? 'bg-green-100 text-green-800' : 
-                          bill.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
+                          bill.status === 'paid' ? 'bg-green-100 text-green-800' :
+                          bill.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                           'bg-red-100 text-red-800'
                         }`}>
                           {bill.status}
@@ -94,6 +94,6 @@ export default function Index({ taxBills, operators, filters }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Edit({ transaction, operators, taxpayers }) {
   const { data, setData, put, processing, errors } = useForm({
@@ -45,7 +45,7 @@ export default function Edit({ transaction, operators, taxpayers }) {
   const isFullyEditable = transaction.status === 'unbilled';
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Edit Transaction: ${transaction.transaction_reference}`} />
 
       <div className="py-6">
@@ -199,7 +199,7 @@ export default function Edit({ transaction, operators, taxpayers }) {
                     </label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 sm:text-sm">₦</span>
+                        <span className="text-gray-500 sm:text-sm">â‚¦</span>
                       </div>
                       <input
                         type="number"
@@ -225,7 +225,7 @@ export default function Edit({ transaction, operators, taxpayers }) {
                     </label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 sm:text-sm">₦</span>
+                        <span className="text-gray-500 sm:text-sm">â‚¦</span>
                       </div>
                       <input
                         type="number"
@@ -278,7 +278,7 @@ export default function Edit({ transaction, operators, taxpayers }) {
                     </label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 sm:text-sm">₦</span>
+                        <span className="text-gray-500 sm:text-sm">â‚¦</span>
                       </div>
                       <input
                         type="number"
@@ -395,6 +395,6 @@ export default function Edit({ transaction, operators, taxpayers }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }
