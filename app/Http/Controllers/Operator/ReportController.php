@@ -18,7 +18,26 @@ class ReportController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $operator = $user->operator;
+        
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
         
         // Get filter parameters
         $dateFrom = $request->input('date_from');
@@ -174,7 +193,26 @@ class ReportController extends Controller
     public function generate(Request $request)
     {
         $user = Auth::user();
-        $operator = $user->operator;
+        
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
         
         $request->validate([
             'report_type' => 'required|string|in:transactions,tax_bills,compliance',
@@ -244,7 +282,26 @@ class ReportController extends Controller
     public function monthlySummary()
     {
         $user = auth()->user();
-        $operator = $user->operator;
+        
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
         
         $currentMonth = Carbon::now()->startOfMonth();
         $endOfMonth = Carbon::now()->endOfMonth();
@@ -295,7 +352,26 @@ class ReportController extends Controller
     public function taxCompliance()
     {
         $user = auth()->user();
-        $operator = $user->operator;
+        
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
         
         // Get compliance metrics
         $complianceData = [
@@ -383,7 +459,26 @@ class ReportController extends Controller
     public function annualOverview()
     {
         $user = auth()->user();
-        $operator = $user->operator;
+        
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
         
         $currentYear = Carbon::now()->year;
         $startOfYear = Carbon::create($currentYear, 1, 1);

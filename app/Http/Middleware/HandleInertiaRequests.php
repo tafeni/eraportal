@@ -38,6 +38,11 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         
+        // Load parent relationship if user exists
+        if ($user) {
+            $user->load('parent');
+        }
+        
         return [
             ...parent::share($request),
             'auth' => [
@@ -51,6 +56,12 @@ class HandleInertiaRequests extends Middleware
                     'is_admin' => $user->isAdmin(),
                     'is_operator' => $user->isOperator(),
                     'is_staff' => $user->isStaff(),
+                    'parent' => $user->parent ? [
+                        'id' => $user->parent->id,
+                        'name' => $user->parent->name,
+                        'email' => $user->parent->email,
+                        'role' => $user->parent->role,
+                    ] : null,
                 ] : null,
             ],
             'menuItems' => $user ? $user->menuItems()

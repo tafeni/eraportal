@@ -76,9 +76,20 @@ class CustomLoginController extends Controller
             'timestamp' => now()
         ]);
 
-        // Redirect based on user role (matching original behavior)
+        // Redirect based on user role and parent relationship
         if ($user->role === 'operator') {
             return redirect()->intended('/operator/dashboard');
+        } elseif ($user->role === 'staff') {
+            // Load parent relationship to determine correct dashboard
+            $user->load('parent');
+            
+            // If staff user has operator parent, redirect to operator dashboard
+            if ($user->parent && $user->parent->role === 'operator') {
+                return redirect()->intended('/operator/dashboard');
+            } else {
+                // Admin staff or staff without parent go to admin dashboard
+                return redirect()->intended('/dashboard');
+            }
         } else {
             return redirect()->intended('/dashboard');
         }

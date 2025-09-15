@@ -53,6 +53,10 @@ function AuthenticatedLayoutContent({ children }) {
     const isAdmin = user?.role === 'admin';
     const isSuperAdmin = user?.role === 'superadmin';
     const isStaff = user?.role === 'staff';
+    
+    // Determine if staff belongs to operator or admin based on parent relationship
+    const isOperatorStaff = isStaff && user?.parent?.role === 'operator';
+    const isAdminStaff = isStaff && (user?.parent?.role === 'admin' || user?.parent?.role === 'superadmin');
 
     // Use dynamic menu items from backend if available, otherwise fallback to static menus
     const dynamicMenuItems = userMenuItems || [];
@@ -91,8 +95,8 @@ function AuthenticatedLayoutContent({ children }) {
     if (isSuperAdmin) {
         // Superadmin always gets all admin menu items (they have full access)
         menuItems = adminMenuItems;
-    } else if (isAdmin || isStaff) {
-        // Admin and Staff see intersection of available admin menus and assigned menus
+    } else if (isAdmin || isAdminStaff) {
+        // Admin and Admin Staff see intersection of available admin menus and assigned menus
         if (dynamicMenuItems && Array.isArray(dynamicMenuItems) && dynamicMenuItems.length > 0) {
             const assignedMenuUrls = dynamicMenuItems.map(item => item.url || item.route);
             menuItems = adminMenuItems.filter(staticItem => 
@@ -102,11 +106,15 @@ function AuthenticatedLayoutContent({ children }) {
             // No assigned menus = no access
             menuItems = [];
         }
-    } else if (isOperator) {
-        // Operators see intersection of available operator menus and assigned menus
+    } else if (isOperator || isOperatorStaff) {
+        // Operators see intersection of assigned menus with BOTH operator and admin menus
+        // This allows operators to access admin-level functionality if specifically assigned
         if (dynamicMenuItems && Array.isArray(dynamicMenuItems) && dynamicMenuItems.length > 0) {
             const assignedMenuUrls = dynamicMenuItems.map(item => item.url || item.route);
-            menuItems = operatorMenuItems.filter(staticItem => 
+            
+            // Check both operator and admin menu items for matches
+            const allAvailableMenuItems = [...operatorMenuItems, ...adminMenuItems];
+            menuItems = allAvailableMenuItems.filter(staticItem => 
                 assignedMenuUrls.includes(staticItem.href)
             );
         } else {
@@ -117,10 +125,11 @@ function AuthenticatedLayoutContent({ children }) {
         // Unknown role = no access
         menuItems = [];
     }
-    const sidebarBg = isOperator ? 'from-blue-800 to-blue-900' : 'from-slate-800 to-slate-900';
-    const headerBg = isOperator ? 'bg-blue-600' : 'bg-slate-700';
-    const activeMenuBg = isOperator ? 'bg-blue-700' : 'bg-slate-600';
-    const hoverMenuBg = isOperator ? 'hover:bg-blue-700' : 'hover:bg-slate-600';
+    const isOperatorLayout = isOperator || isOperatorStaff;
+    const sidebarBg = isOperatorLayout ? 'from-blue-800 to-blue-900' : 'from-slate-800 to-slate-900';
+    const headerBg = isOperatorLayout ? 'bg-blue-600' : 'bg-slate-700';
+    const activeMenuBg = isOperatorLayout ? 'bg-blue-700' : 'bg-slate-600';
+    const hoverMenuBg = isOperatorLayout ? 'hover:bg-blue-700' : 'hover:bg-slate-600';
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -158,7 +167,7 @@ function AuthenticatedLayoutContent({ children }) {
                 {/* Logo/Brand */}
                 <div className={`flex items-center justify-center h-16 px-4 ${headerBg}`}>
                     <h1 className="text-xl font-bold text-white">
-                        {isOperator ? 'Operator Portal' : 'Admin Portal'}
+                        {isOperatorLayout ? 'Operator Portal' : 'Admin Portal'}
                     </h1>
                 </div>
 
@@ -166,7 +175,7 @@ function AuthenticatedLayoutContent({ children }) {
                 <nav className="mt-8">
                     <div className="px-4 pb-2">
                         <p className="text-xs font-semibold text-gray-300 uppercase tracking-wider">
-                            {isOperator ? 'Operator Menu' : 'Admin Menu'}
+                            {isOperatorLayout ? 'Operator Menu' : 'Admin Menu'}
                         </p>
                     </div>
                     <div className="space-y-1 px-2">
@@ -176,7 +185,7 @@ function AuthenticatedLayoutContent({ children }) {
                                 href={item.href}
                                 className={`${
                                     url === item.href
-                                        ? `text-white ${activeMenuBg} border-r-4 ${isOperator ? 'border-blue-400' : 'border-slate-400'}`
+                                        ? `text-white ${activeMenuBg} border-r-4 ${isOperatorLayout ? 'border-blue-400' : 'border-slate-400'}`
                                         : `text-gray-300 ${hoverMenuBg} hover:text-white`
                                 } group flex items-center px-4 py-3 text-sm font-medium rounded-l-lg transition-colors duration-200`}
                             >
@@ -209,7 +218,7 @@ function AuthenticatedLayoutContent({ children }) {
                                 {/* Breadcrumb or page title */}
                                 <div className="ml-4 lg:ml-0">
                                     <h2 className="text-lg font-semibold text-white">
-                                        {isOperator ? 'Operator Dashboard' : 'Admin Dashboard'}
+                                        {isOperatorLayout ? 'Operator Dashboard' : 'Admin Dashboard'}
                                     </h2>
                                 </div>
                             </div>
@@ -231,7 +240,7 @@ function AuthenticatedLayoutContent({ children }) {
                                             <div className="text-left">
                                                 <div className="text-sm font-medium text-white">{user?.name}</div>
                                                 <div className="text-xs text-white text-opacity-80">
-                                                    {isOperator ? 'Operator' : 'Administrator'}
+                                                    {isOperatorLayout ? 'Operator' : 'Administrator'}
                                                 </div>
                                             </div>
                                         </div>
@@ -261,7 +270,7 @@ function AuthenticatedLayoutContent({ children }) {
                                                             <div className="text-sm font-medium text-gray-900">{user?.name}</div>
                                                             <div className="text-sm text-gray-500">{user?.email}</div>
                                                             <div className="text-xs text-blue-600 font-medium">
-                                                                {isOperator ? 'Operator' : 'Administrator'}
+                                                                {isOperatorLayout ? 'Operator' : 'Administrator'}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -291,17 +300,19 @@ function AuthenticatedLayoutContent({ children }) {
                                                         Edit Profile
                                                     </Link>
 
-                                                    <Link
-                                                        href="/settings"
-                                                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors duration-150"
-                                                        onClick={() => setProfileDropdownOpen(false)}
-                                                    >
-                                                        <svg className="w-4 h-4 mr-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                        </svg>
-                                                        Account Settings
-                                                    </Link>
+                                                    {(isAdmin || isSuperAdmin) && (
+                                                        <Link
+                                                            href="/settings"
+                                                            className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors duration-150"
+                                                            onClick={() => setProfileDropdownOpen(false)}
+                                                        >
+                                                            <svg className="w-4 h-4 mr-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                            </svg>
+                                                            Account Settings
+                                                        </Link>
+                                                    )}
 
                                                     {isAdmin && (
                                                         <Link
