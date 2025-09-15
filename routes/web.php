@@ -79,8 +79,23 @@ Route::middleware(['auth'])->group(function () {
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Support
-    Route::get('/support', [SupportController::class, 'index'])->name('support');
+    // Support - Role-based routing
+    Route::get('/support', function () {
+        $user = auth()->user();
+        
+        // Redirect admin/superadmin users to admin support management
+        if ($user && ($user->role === 'admin' || $user->role === 'superadmin')) {
+            return redirect()->route('admin.support.index');
+        }
+        
+        // Redirect operator users to operator support interface
+        if ($user && $user->role === 'operator') {
+            return redirect()->route('operator.support.index');
+        }
+        
+        // Default fallback to operator support for other roles
+        return redirect()->route('operator.support.index');
+    })->name('support');
 
     // User Management - Removed old resource route to prevent conflicts with new UserManagementController
 
@@ -184,8 +199,8 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/keys/{key}', [ApiController::class, 'revokeKey'])->name('api.keys.revoke');
     });
 
-    // Admin Support Management
-    Route::prefix('admin/support')->group(function () {
+    // Admin Support Management - Protected for admin/superadmin only
+    Route::middleware(['role:superadmin|admin'])->prefix('admin/support')->group(function () {
         Route::get('/', [AdminSupportController::class, 'index'])->name('admin.support.index');
         Route::get('/analytics', [AdminSupportController::class, 'analytics'])->name('admin.support.analytics');
         Route::get('/export', [AdminSupportController::class, 'export'])->name('admin.support.export');
@@ -325,4 +340,6 @@ Route::middleware(['auth', 'operator'])->group(function () {
     Route::get('/operator/support/tickets/create', [SupportController::class, 'create'])->name('operator.support.tickets.create');
     Route::post('/operator/support/tickets', [SupportController::class, 'store'])->name('operator.support.tickets.store');
     Route::get('/operator/support/tickets/{ticket}', [SupportController::class, 'show'])->name('operator.support.tickets.show');
+    Route::post('/operator/support/tickets/{ticket}/response', [SupportController::class, 'addResponse'])->name('operator.support.tickets.add-response');
+    Route::get('/operator/support/attachments/{attachment}/download', [SupportController::class, 'downloadAttachment'])->name('operator.support.attachments.download');
 });

@@ -48,6 +48,22 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
         );
     };
 
+    const handleExport = () => {
+        // Build query string from active filters
+        const params = new URLSearchParams();
+        Object.keys(activeFilters).forEach(key => {
+            if (activeFilters[key] && activeFilters[key] !== '') {
+                params.append(key, activeFilters[key]);
+            }
+        });
+        
+        // Create export URL with filters
+        const exportUrl = route('admin.support.export') + (params.toString() ? '?' + params.toString() : '');
+        
+        // Open in new window to trigger download
+        window.open(exportUrl, '_blank');
+    };
+
     const handleSelectAll = () => {
         if (selectedTickets.length === tickets.data.length) {
             setSelectedTickets([]);
@@ -110,7 +126,7 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
                                     View Analytics
                                 </Link>
                                 <button
-                                    onClick={() => router.get(route('admin.support.export'), activeFilters)}
+                                    onClick={handleExport}
                                     className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center"
                                 >
                                     <Download className="w-4 h-4 mr-2" />
@@ -347,7 +363,7 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="text-sm text-gray-900">
-                                                    {ticket.operator?.name || 'N/A'}
+                                                    {ticket.operator?.CoyRemitterName || ticket.operator?.name || 'N/A'}
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">

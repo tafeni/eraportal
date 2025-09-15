@@ -146,20 +146,20 @@ export default function ShowTicket({ auth, ticket, operator }) {
                                                                 <FileText className="h-4 w-4 text-gray-500" />
                                                                 <div>
                                                                     <p className="text-sm font-medium text-gray-900">
-                                                                        {attachment.filename}
+                                                                        {attachment.original_filename || attachment.filename}
                                                                     </p>
                                                                     <p className="text-xs text-gray-500">
-                                                                        {formatFileSize(attachment.size)}
+                                                                        {formatFileSize(attachment.file_size)}
                                                                     </p>
                                                                 </div>
                                                             </div>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                className="text-blue-600 hover:text-blue-700"
+                                                            <a
+                                                                href={`/operator/support/attachments/${attachment.id}/download`}
+                                                                className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-9 px-3 text-blue-600 hover:text-blue-700"
+                                                                title="Download attachment"
                                                             >
                                                                 <Download className="h-4 w-4" />
-                                                            </Button>
+                                                            </a>
                                                         </div>
                                                     ))}
                                                 </div>

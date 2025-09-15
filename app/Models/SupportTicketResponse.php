@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SupportTicketResponse extends Model
 {
@@ -15,12 +16,14 @@ class SupportTicketResponse extends Model
         'user_id',
         'message',
         'is_internal',
-        'is_system'
+        'is_system',
+        'is_admin_response'
     ];
 
     protected $casts = [
         'is_internal' => 'boolean',
         'is_system' => 'boolean',
+        'is_admin_response' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime'
     ];

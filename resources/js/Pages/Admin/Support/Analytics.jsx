@@ -309,7 +309,7 @@ export default function Analytics({ analytics }) {
                                             </td>
                                             <td className="py-3 px-4">
                                                 <div className="font-medium text-gray-900">
-                                                    {operator.operator?.name || 'Unknown Operator'}
+                                                    {operator.operator?.CoyRemitterName || operator.operator?.name || 'Unknown Operator'}
                                                 </div>
                                             </td>
                                             <td className="py-3 px-4">
