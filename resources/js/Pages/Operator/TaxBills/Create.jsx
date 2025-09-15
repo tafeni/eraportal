@@ -270,6 +270,11 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                     <div className="space-y-2">
                                         <label className="block text-sm font-medium text-gray-700">
                                             Agency Code <span className="text-red-500">*</span>
+                                            {selectedAgencyCode && (
+                                                <span className="ml-2 text-blue-600 font-semibold">
+                                                    ({agencyCodes.find(agency => String(agency.id) === selectedAgencyCode)?.code})
+                                                </span>
+                                            )}
                                         </label>
                                         <Select 
                                             value={selectedAgencyCode} 
@@ -296,6 +301,11 @@ export default function CreateTaxBill({ auth, operator, agencyCodes, revenueCode
                                     <div className="space-y-2">
                                         <label className="block text-sm font-medium text-gray-700">
                                             Revenue Code <span className="text-red-500">*</span>
+                                            {selectedRevenueCode && (
+                                                <span className="ml-2 text-blue-600 font-semibold">
+                                                    ({revenueCodes.find(revenue => String(revenue.id) === selectedRevenueCode)?.code})
+                                                </span>
+                                            )}
                                         </label>
                                         <Select 
                                             value={selectedRevenueCode} 
