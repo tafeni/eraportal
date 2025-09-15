@@ -3,11 +3,11 @@ import { Head, Link } from '@inertiajs/react';
 import { Settings as SettingsIcon, Building2, Receipt, ArrowRight, Plus, List, Info } from 'lucide-react';
 
 // Layouts
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Settings({ flash }) {
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="System Settings" />
 
       <div className="min-h-screen bg-gray-50 py-8">
@@ -46,7 +46,7 @@ export default function Settings({ flash }) {
                   <p className="text-gray-600">
                     Create and manage multiple revenue codes used for tax calculation and reporting purposes.
                   </p>
-                  
+
                   <div className="flex flex-col sm:flex-row gap-3">
                     <Link
                       href={route('revenue-codes.index')}
@@ -56,7 +56,7 @@ export default function Settings({ flash }) {
                       View All Revenue Codes
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Link>
-                    
+
                     <Link
                       href={route('revenue-codes.create')}
                       className="inline-flex items-center px-4 py-2 bg-green-100 hover:bg-green-200 text-green-700 text-sm font-medium rounded-lg transition-colors duration-200"
@@ -88,7 +88,7 @@ export default function Settings({ flash }) {
                   <p className="text-gray-600">
                     Create and manage multiple agency codes that identify responsible government departments.
                   </p>
-                  
+
                   <div className="flex flex-col sm:flex-row gap-3">
                     <Link
                       href={route('agency-codes.index')}
@@ -98,7 +98,7 @@ export default function Settings({ flash }) {
                       View All Agency Codes
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Link>
-                    
+
                     <Link
                       href={route('agency-codes.create')}
                       className="inline-flex items-center px-4 py-2 bg-purple-100 hover:bg-purple-200 text-purple-700 text-sm font-medium rounded-lg transition-colors duration-200"
@@ -121,17 +121,17 @@ export default function Settings({ flash }) {
               <div>
                 <h3 className="text-sm font-semibold text-blue-900 mb-1">Configuration Guidelines</h3>
                 <div className="text-sm text-blue-700 space-y-1">
-                  <p>• Revenue codes are used for tax calculation and reporting purposes</p>
-                  <p>• Agency codes identify the responsible government department</p>
-                  <p>• Both codes should follow your organization's coding standards</p>
-                  <p>• You can create multiple codes and activate/deactivate them as needed</p>
-                  <p>• Changes take effect immediately across all system modules</p>
+                  <p>â€¢ Revenue codes are used for tax calculation and reporting purposes</p>
+                  <p>â€¢ Agency codes identify the responsible government department</p>
+                  <p>â€¢ Both codes should follow your organization's coding standards</p>
+                  <p>â€¢ You can create multiple codes and activate/deactivate them as needed</p>
+                  <p>â€¢ Changes take effect immediately across all system modules</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

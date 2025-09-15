@@ -232,7 +232,7 @@ class SupportController extends Controller
                 ucfirst($ticket->category),
                 ucfirst($ticket->priority),
                 ucfirst($ticket->status),
-                $ticket->operator->name ?? 'N/A',
+                $ticket->operator->CoyRemitterName ?? $ticket->operator->name ?? 'N/A',
                 $ticket->assignedTo->name ?? 'Unassigned',
                 $ticket->created_at->format('Y-m-d H:i:s'),
                 $ticket->resolved_at ? $ticket->resolved_at->format('Y-m-d H:i:s') : 'N/A',
@@ -241,14 +241,25 @@ class SupportController extends Controller
 
         $filename = 'support_tickets_' . now()->format('Y_m_d_H_i_s') . '.csv';
         $filePath = 'exports/' . $filename;
+        $fullPath = storage_path('app/' . $filePath);
 
-        $handle = fopen(storage_path('app/' . $filePath), 'w');
+        // Create exports directory if it doesn't exist
+        $exportDir = storage_path('app/exports');
+        if (!file_exists($exportDir)) {
+            mkdir($exportDir, 0755, true);
+        }
+
+        $handle = fopen($fullPath, 'w');
+        if ($handle === false) {
+            return back()->with('error', 'Failed to create export file. Please try again.');
+        }
+
         foreach ($csvData as $row) {
             fputcsv($handle, $row);
         }
         fclose($handle);
 
-        return response()->download(storage_path('app/' . $filePath))->deleteFileAfterSend();
+        return response()->download($fullPath)->deleteFileAfterSend();
     }
 
     /**
@@ -269,7 +280,7 @@ class SupportController extends Controller
             'tickets_by_month' => $this->getTicketsByMonth(),
             'resolution_times' => $this->getResolutionTimeStats(),
             'top_operators' => SupportTicket::select('operator_id', DB::raw('count(*) as ticket_count'))
-                ->with('operator:id,name')
+                ->with('operator:id,CoyRemitterName')
                 ->groupBy('operator_id')
                 ->orderBy('ticket_count', 'desc')
                 ->limit(10)

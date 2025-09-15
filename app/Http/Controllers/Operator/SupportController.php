@@ -7,28 +7,43 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use App\Models\SupportTicket;
+use App\Models\SupportTicketAttachment;
 use App\Models\Operator;
 
 class SupportController extends Controller
 {
     public function index()
     {
-        $operator = Auth::user()->operator;
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
         
-        // Get recent support tickets for this operator
-        $recentTickets = SupportTicket::where('operator_id', $operator->id)
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get();
+        // Check if user has an operator relationship
+        if (!$operator) {
+            // If no operator relationship exists, create default data or redirect
+            $recentTickets = collect([]);
+            $supportStats = [
+                'total_tickets' => 0,
+                'open_tickets' => 0,
+                'resolved_tickets' => 0,
+                'avg_response_time' => 'N/A',
+            ];
+        } else {
+            // Get recent support tickets for this operator
+            $recentTickets = SupportTicket::where('operator_id', $operator->id)
+                ->orderBy('created_at', 'desc')
+                ->limit(5)
+                ->get();
 
-        // Support statistics
-        $supportStats = [
-            'total_tickets' => SupportTicket::where('operator_id', $operator->id)->count(),
-            'open_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'open')->count(),
-            'resolved_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'resolved')->count(),
-            'avg_response_time' => '2 hours', // This could be calculated from actual data
-        ];
+            // Support statistics
+            $supportStats = [
+                'total_tickets' => SupportTicket::where('operator_id', $operator->id)->count(),
+                'open_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'open')->count(),
+                'resolved_tickets' => SupportTicket::where('operator_id', $operator->id)->where('status', 'resolved')->count(),
+                'avg_response_time' => '2 hours', // This could be calculated from actual data
+            ];
+        }
 
         // FAQ data
         $faqs = [
@@ -107,7 +122,14 @@ class SupportController extends Controller
 
     public function create()
     {
-        $operator = Auth::user()->operator;
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
+        
+        // If no operator relationship, redirect or show error
+        if (!$operator) {
+            return redirect()->route('operator.support.index')
+                ->with('error', 'Operator profile not found. Please contact administrator.');
+        }
         
         return Inertia::render('Operator/Support/CreateTicket', [
             'operator' => $operator
@@ -116,7 +138,14 @@ class SupportController extends Controller
 
     public function store(Request $request)
     {
-        $operator = Auth::user()->operator;
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
+        
+        // If no operator relationship, redirect with error
+        if (!$operator) {
+            return redirect()->route('operator.support.index')
+                ->with('error', 'Operator profile not found. Please contact administrator.');
+        }
         
         $request->validate([
             'subject' => 'required|string|max:255',
@@ -141,9 +170,12 @@ class SupportController extends Controller
             foreach ($request->file('attachments') as $file) {
                 $path = $file->store('support-attachments', 'public');
                 $ticket->attachments()->create([
-                    'filename' => $file->getClientOriginalName(),
-                    'path' => $path,
-                    'size' => $file->getSize()
+                    'filename' => basename($path),
+                    'original_filename' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'file_size' => $file->getSize(),
+                    'mime_type' => $file->getMimeType(),
+                    'uploaded_by' => auth()->id()
                 ]);
             }
         }
@@ -157,7 +189,14 @@ class SupportController extends Controller
 
     public function show(SupportTicket $ticket)
     {
-        $operator = Auth::user()->operator;
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
+        
+        // If no operator relationship, redirect with error
+        if (!$operator) {
+            return redirect()->route('operator.support.index')
+                ->with('error', 'Operator profile not found. Please contact administrator.');
+        }
         
         // Ensure the ticket belongs to the current operator
         if ($ticket->operator_id !== $operator->id) {
@@ -165,10 +204,84 @@ class SupportController extends Controller
         }
 
         $ticket->load(['attachments', 'responses.user']);
+        
+        // Debug: Log attachment data to understand the structure
+        if ($ticket->attachments->count() > 0) {
+            \Log::info('Support ticket attachments:', $ticket->attachments->toArray());
+        }
 
         return Inertia::render('Operator/Support/ShowTicket', [
             'ticket' => $ticket,
             'operator' => $operator
         ]);
+    }
+
+    public function addResponse(Request $request, SupportTicket $ticket)
+    {
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
+        
+        // If no operator relationship, redirect with error
+        if (!$operator) {
+            return redirect()->route('operator.support.index')
+                ->with('error', 'Operator profile not found. Please contact administrator.');
+        }
+        
+        // Ensure the ticket belongs to the current operator
+        if ($ticket->operator_id !== $operator->id) {
+            abort(403, 'Unauthorized access to support ticket.');
+        }
+
+        $request->validate([
+            'message' => 'required|string|min:5'
+        ]);
+
+        // Create the response
+        $response = $ticket->responses()->create([
+            'user_id' => $user->id,
+            'message' => $request->message,
+            'is_admin_response' => false,
+            'is_internal' => false,
+            'is_system' => false
+        ]);
+
+        // Update ticket's last response timestamp
+        $ticket->update([
+            'last_response_at' => now()
+        ]);
+
+        return redirect()->route('operator.support.tickets.show', $ticket)
+            ->with('success', 'Response added successfully.');
+    }
+
+    public function downloadAttachment(SupportTicketAttachment $attachment)
+    {
+        $user = Auth::user();
+        $operator = $user->operator ?? null;
+        
+        // If no operator relationship, redirect with error
+        if (!$operator) {
+            return redirect()->route('operator.support.index')
+                ->with('error', 'Operator profile not found. Please contact administrator.');
+        }
+        
+        // Load the support ticket relationship to verify ownership
+        $attachment->load('supportTicket');
+        
+        // Ensure the attachment belongs to a ticket owned by the current operator
+        if ($attachment->supportTicket->operator_id !== $operator->id) {
+            abort(403, 'Unauthorized access to attachment.');
+        }
+
+        // Check if file exists
+        if (!Storage::disk('public')->exists($attachment->file_path)) {
+            return redirect()->back()->with('error', 'File not found.');
+        }
+
+        // Return the file download response
+        return Storage::disk('public')->download(
+            $attachment->file_path,
+            $attachment->original_filename
+        );
     }
 }

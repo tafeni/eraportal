@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { 
-  BarChart, 
-  FileText, 
-  Download, 
-  Calendar, 
-  Filter, 
-  TrendingUp, 
-  PieChart, 
-  FileText as FileSpreadsheet, 
-  FileText as FilePdf, 
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import {
+  BarChart,
+  FileText,
+  Download,
+  Calendar,
+  Filter,
+  TrendingUp,
+  PieChart,
+  FileText as FileSpreadsheet,
+  FileText as FilePdf,
   ChevronDown,
   ArrowUpRight,
   ArrowDownRight,
@@ -19,7 +19,7 @@ import {
 
 // Format currency with Naira sign
 const formatCurrency = (amount) => {
-  return amount ? `₦${amount.toLocaleString('en-NG')}` : '₦0';
+  return amount ? `â‚¦${amount.toLocaleString('en-NG')}` : 'â‚¦0';
 };
 
 // Report Card Component
@@ -35,8 +35,8 @@ const ReportCard = ({ title, icon, description, buttonText, buttonAction, color 
       <p className="mt-2 text-white text-opacity-80 text-sm">{description}</p>
     </div>
     <div className="p-4">
-      <button 
-        onClick={buttonAction} 
+      <button
+        onClick={buttonAction}
         className="w-full py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg flex items-center justify-center transition-colors duration-200"
       >
         {buttonText}
@@ -155,7 +155,7 @@ const Index = ({ revenueData, complianceData, operatorPerformance, recentReports
   };
 
   return (
-    <MainLayout title="Reports">
+    <AuthenticatedLayout title="Reports">
       <Head title="Reports" />
 
       {/* Header Section */}
@@ -351,7 +351,7 @@ const Index = ({ revenueData, complianceData, operatorPerformance, recentReports
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 };
 

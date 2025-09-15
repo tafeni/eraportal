@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Edit, Trash2, Building2, Calendar, ToggleLeft, ToggleRight } from 'lucide-react';
 
 // Layouts
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Show({ agencyCode }) {
   const handleDelete = () => {
@@ -20,7 +20,7 @@ export default function Show({ agencyCode }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Agency Code - ${agencyCode.code}`} />
 
       <div className="min-h-screen bg-gray-50 py-8">
@@ -198,6 +198,6 @@ export default function Show({ agencyCode }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

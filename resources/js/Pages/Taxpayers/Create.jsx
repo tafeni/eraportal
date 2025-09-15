@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Create() {
   const { data, setData, post, processing, errors, reset } = useForm({
@@ -33,7 +33,7 @@ export default function Create() {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Add Taxpayer" />
 
       <div className="py-6">
@@ -55,7 +55,7 @@ export default function Create() {
                 <div className="sm:col-span-6">
                   <h3 className="text-lg font-medium text-gray-900 border-b pb-2 mb-4">Personal Information</h3>
                 </div>
-                
+
                 {/* First Name */}
                 <div className="sm:col-span-3">
                   <label htmlFor="first_name" className="block text-sm font-medium text-gray-700">
@@ -446,6 +446,6 @@ export default function Create() {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

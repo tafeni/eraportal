@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import {
     ArrowLeft,
     User,
@@ -79,7 +79,7 @@ export default function Show({ ticket, adminUsers }) {
     };
 
     return (
-        <MainLayout>
+        <AuthenticatedLayout>
             <Head title={`Support Ticket - ${ticket.ticket_number}`} />
 
             <div className="py-6">
@@ -124,7 +124,7 @@ export default function Show({ ticket, adminUsers }) {
                                         </div>
                                         <div>
                                             <h3 className="text-lg font-semibold text-gray-900">
-                                                {ticket.operator?.name || 'Unknown Operator'}
+                                                {ticket.operator?.CoyRemitterName || ticket.operator?.name || 'Unknown Operator'}
                                             </h3>
                                             <p className="text-sm text-gray-500">
                                                 Category: {ticket.category} • Created {formatDate(ticket.created_at)}
@@ -345,6 +345,6 @@ export default function Show({ ticket, adminUsers }) {
                     </div>
                 </div>
             </div>
-        </MainLayout>
+        </AuthenticatedLayout>
     );
 }

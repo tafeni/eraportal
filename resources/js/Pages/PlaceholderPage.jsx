@@ -1,12 +1,12 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
-import MainLayout from '../Layouts/MainLayout';
+import AuthenticatedLayout from '../Layouts/AuthenticatedLayout';
 
 const PlaceholderPage = ({ title, description }) => {
   return (
-    <MainLayout title={title}>
+    <AuthenticatedLayout title={title}>
       <Head title={title} />
-      
+
       <div className="bg-white shadow overflow-hidden sm:rounded-lg">
         <div className="px-4 py-5 sm:px-6">
           <h3 className="text-lg leading-6 font-medium text-gray-900">{title}</h3>
@@ -26,7 +26,7 @@ const PlaceholderPage = ({ title, description }) => {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 };
 

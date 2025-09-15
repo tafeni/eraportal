@@ -3,7 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Save, Building2 } from 'lucide-react';
 
 // Layouts
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Create() {
   const { data, setData, post, processing, errors } = useForm({
@@ -18,7 +18,7 @@ export default function Create() {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Create Agency Code" />
 
       <div className="min-h-screen bg-gray-50 py-8">
@@ -134,6 +134,6 @@ export default function Create() {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

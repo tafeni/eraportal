@@ -1,10 +1,10 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Show({ transaction }) {
   const formatCurrency = (amount) => {
-    return amount.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }).replace('NGN', '₦');
+    return amount.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }).replace('NGN', 'â‚¦');
   };
 
   const getStatusBadge = (status) => {
@@ -14,7 +14,7 @@ export default function Show({ transaction }) {
       paid: 'bg-green-100 text-green-800',
       cancelled: 'bg-red-100 text-red-800',
     };
-    
+
     return (
       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusClasses[status] || 'bg-gray-100 text-gray-800'}`}>
         {status.charAt(0).toUpperCase() + status.slice(1)}
@@ -23,7 +23,7 @@ export default function Show({ transaction }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Transaction: ${transaction.transaction_reference}`} />
 
       <div className="py-6">
@@ -211,6 +211,6 @@ export default function Show({ transaction }) {
           )}
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

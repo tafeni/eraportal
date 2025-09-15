@@ -1,10 +1,10 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Show({ taxpayer, stats }) {
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Taxpayer: ${taxpayer.first_name} ${taxpayer.last_name}`} />
 
       <div className="py-6">
@@ -35,7 +35,7 @@ export default function Show({ taxpayer, stats }) {
             <div className="bg-white overflow-hidden shadow rounded-lg">
               <div className="px-4 py-5 sm:p-6">
                 <dt className="text-sm font-medium text-gray-500 truncate">Total Winnings</dt>
-                <dd className="mt-1 text-3xl font-semibold text-gray-900">₦{stats.totalWinnings}</dd>
+                <dd className="mt-1 text-3xl font-semibold text-gray-900">â‚¦{stats.totalWinnings}</dd>
               </div>
             </div>
 
@@ -43,7 +43,7 @@ export default function Show({ taxpayer, stats }) {
             <div className="bg-white overflow-hidden shadow rounded-lg">
               <div className="px-4 py-5 sm:p-6">
                 <dt className="text-sm font-medium text-gray-500 truncate">Total Tax Paid</dt>
-                <dd className="mt-1 text-3xl font-semibold text-green-600">₦{stats.totalTaxPaid}</dd>
+                <dd className="mt-1 text-3xl font-semibold text-green-600">â‚¦{stats.totalTaxPaid}</dd>
               </div>
             </div>
 
@@ -73,19 +73,19 @@ export default function Show({ taxpayer, stats }) {
                 <div>
                   <h3 className="text-xl font-bold mb-1">Taxpayer ID Card</h3>
                   <p className="text-green-100 text-sm mb-4">Government of Nigeria</p>
-                  
+
                   <div className="text-3xl font-bold mb-6">{taxpayer.tax_id}</div>
-                  
+
                   <div className="mb-1">
                     <span className="text-green-200 text-sm">Name:</span>
                     <span className="ml-2 font-semibold">{taxpayer.first_name} {taxpayer.last_name}</span>
                   </div>
-                  
+
                   <div className="mb-1">
                     <span className="text-green-200 text-sm">Registration Date:</span>
                     <span className="ml-2">{new Date(taxpayer.registration_date).toLocaleDateString()}</span>
                   </div>
-                  
+
                   <div className="mb-1">
                     <span className="text-green-200 text-sm">Status:</span>
                     <span className="ml-2 px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-white text-green-800">
@@ -93,7 +93,7 @@ export default function Show({ taxpayer, stats }) {
                     </span>
                   </div>
                 </div>
-                
+
                 <div className="bg-white p-3 rounded-lg">
                   {/* This would be a QR code in a real implementation */}
                   <div className="w-24 h-24 bg-gray-800 flex items-center justify-center text-white text-xs text-center">
@@ -199,13 +199,13 @@ export default function Show({ taxpayer, stats }) {
                             {transaction.operator ? transaction.operator.name : 'N/A'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.bet_amount.toLocaleString()}
+                            â‚¦{transaction.bet_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.winning_amount.toLocaleString()}
+                            â‚¦{transaction.winning_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.tax_amount.toLocaleString()}
+                            â‚¦{transaction.tax_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {new Date(transaction.transaction_date).toLocaleString()}
@@ -231,6 +231,6 @@ export default function Show({ taxpayer, stats }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

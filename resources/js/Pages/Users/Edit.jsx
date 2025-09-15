@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/Components/ui/card';
 import { User, Mail, Lock, Eye, EyeOff, Building, Phone, MapPin, FileText, Badge, Save, ArrowLeft, UserCog, CheckCircle, UserCircle } from 'lucide-react';
 
@@ -40,7 +40,7 @@ export default function Edit({ title, user, operatorData }) {
   };
 
   return (
-    <MainLayout title={title}>
+    <AuthenticatedLayout title={title}>
       <Head title={title || "Edit User"} />
 
       <div className="py-6">
@@ -398,6 +398,6 @@ export default function Edit({ title, user, operatorData }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

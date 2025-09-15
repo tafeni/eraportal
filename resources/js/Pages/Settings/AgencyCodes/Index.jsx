@@ -4,7 +4,7 @@ import { Toaster, toast } from 'react-hot-toast';
 import { Plus, Edit, Trash2, Eye, Building2, ArrowLeft, ToggleLeft, ToggleRight } from 'lucide-react';
 
 // Layouts
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Index({ agencyCodes, flash }) {
   React.useEffect(() => {
@@ -33,7 +33,7 @@ export default function Index({ agencyCodes, flash }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Agency Codes Management" />
       <Toaster position="top-right" />
 
@@ -236,6 +236,6 @@ export default function Index({ agencyCodes, flash }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

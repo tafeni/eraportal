@@ -16,10 +16,10 @@ class WithholdingTaxService
 
     public function __construct()
     {
-        $this->apiUrl = 'http://xxsg.ebs-rcm.com/Interface/withholdingtax';
+        $this->apiUrl = 'https://revpay.ebs-rcm.com/BankPay/interface/withholdingtax';
         $this->clientId = config('services.webguid.client_id');
         $this->apiKey = config('services.webguid.key'); // Fixed: use 'key' instead of 'api_key'
-        $this->state = 'XXSG';
+        $this->state = 'LASG';
     }
 
     /**
@@ -30,20 +30,20 @@ class WithholdingTaxService
         try {
             // Prepare the data for API submission
             $data = $this->prepareTransactionData($transaction, $operator);
-            
+
             Log::info("Submitting WHT data for transaction: {$transaction->id}", $data);
-            
+
             // Make the API call
             $response = Http::timeout(30)->post($this->apiUrl, $data);
-            
+
             Log::info("WHT API Response for transaction: {$transaction->id}", [
                 'status' => $response->status(),
                 'body' => $response->body()
             ]);
-            
+
             if ($response->successful()) {
                 $responseData = $response->json();
-                
+
                 if (isset($responseData['status']) && $responseData['status'] === 'SUCCESS') {
                     return [
                         'success' => true,
@@ -70,7 +70,7 @@ class WithholdingTaxService
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);
-            
+
             return [
                 'success' => false,
                 'error' => [
@@ -88,7 +88,7 @@ class WithholdingTaxService
     {
         // Generate transfer reference (8 characters alphanumeric)
         $transferRef = $this->generateTransferRef();
-        
+
         // Prepare data
         $transId = $transaction->transaction_reference;
         $coyRemitterId = $operator->rc_number;
@@ -99,10 +99,10 @@ class WithholdingTaxService
         $entryDate = Carbon::parse($transaction->created_at)->format('d/M/Y');
         $clientId = $this->clientId;
         $state = $this->state;
-        
+
         // Generate hash: SHA512(Key + TransId + Amount + CoyRemitterId + State)
         $hash = $this->generateHash($transId, $amount, $coyRemitterId, $state);
-        
+
         return [
             'transid' => $transId,
             'transferref' => $transferRef,
@@ -126,7 +126,7 @@ class WithholdingTaxService
     {
         // Concatenate strings exactly like Python example: Key + TransId + Amount + CoyRemitterId + State
         $hashString = $this->apiKey . $transId . $amount . $coyRemitterId . $state;
-        
+
         // Log the exact string being hashed for debugging
         \Log::info('Hash input string for transaction', [
             'api_key' => $this->apiKey,
@@ -136,12 +136,12 @@ class WithholdingTaxService
             'state' => $state,
             'concatenated_string' => $hashString
         ]);
-        
+
         // Generate SHA512 hash (PHP hash function handles UTF-8 encoding automatically)
         $hash = hash('sha512', $hashString);
-        
+
         \Log::info('Generated hash', ['hash' => $hash]);
-        
+
         return $hash;
     }
 
@@ -152,11 +152,11 @@ class WithholdingTaxService
     {
         $characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
         $transferRef = '';
-        
+
         for ($i = 0; $i < 8; $i++) {
             $transferRef .= $characters[rand(0, strlen($characters) - 1)];
         }
-        
+
         return $transferRef;
     }
 
@@ -175,7 +175,7 @@ class WithholdingTaxService
         foreach ($transactionIds as $transactionId) {
             try {
                 $transaction = Transaction::with('taxpayer')->find($transactionId);
-                
+
                 if (!$transaction) {
                     $results['failed']++;
                     $results['errors'][] = "Transaction {$transactionId} not found";
@@ -193,7 +193,7 @@ class WithholdingTaxService
                 // Dispatch job for this transaction
                 \App\Jobs\SubmitWithholdingTaxJob::dispatch($transaction, $operator);
                 $results['submitted']++;
-                
+
             } catch (\Exception $e) {
                 $results['failed']++;
                 $results['errors'][] = "Transaction {$transactionId}: " . $e->getMessage();

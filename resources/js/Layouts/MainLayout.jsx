@@ -14,7 +14,6 @@ const MainLayout = ({ children, title }) => {
   const menuItems = [
     { name: 'Dashboard', icon: 'home', route: 'dashboard' },
     { name: 'User Management', icon: 'users', route: 'users.index' },
-    { name: 'Tax Management', icon: 'cash', route: 'tax.index' },
     { name: 'Tax Bill Generation', icon: 'document-text', route: 'tax-bills.index' },
     { name: 'Tax Payer ID', icon: 'identification', route: 'taxpayers.index' },
     { name: 'Operators', icon: 'office-building', route: 'operators.index' },

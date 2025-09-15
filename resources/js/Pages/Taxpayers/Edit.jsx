@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Edit({ taxpayer }) {
   const { data, setData, put, processing, errors } = useForm({
@@ -31,7 +31,7 @@ export default function Edit({ taxpayer }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Edit Taxpayer: ${taxpayer.first_name} ${taxpayer.last_name}`} />
 
       <div className="py-6">
@@ -63,14 +63,14 @@ export default function Edit({ taxpayer }) {
                 Registration Date: {new Date(taxpayer.registration_date).toLocaleDateString()}
               </p>
             </div>
-            
+
             <form onSubmit={handleSubmit} className="p-6">
               <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
                 {/* Personal Information Section */}
                 <div className="sm:col-span-6">
                   <h3 className="text-lg font-medium text-gray-900 border-b pb-2 mb-4">Personal Information</h3>
                 </div>
-                
+
                 {/* First Name */}
                 <div className="sm:col-span-3">
                   <label htmlFor="first_name" className="block text-sm font-medium text-gray-700">
@@ -443,6 +443,6 @@ export default function Edit({ taxpayer }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

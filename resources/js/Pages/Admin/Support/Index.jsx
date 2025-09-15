@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { 
-    Ticket, 
-    Users, 
-    Clock, 
-    CheckCircle, 
-    AlertTriangle, 
-    Search, 
-    Filter, 
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import {
+    Ticket,
+    Users,
+    Clock,
+    CheckCircle,
+    AlertTriangle,
+    Search,
+    Filter,
     Download,
     UserCheck,
     MessageSquare,
@@ -41,11 +41,27 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
     };
 
     const handleTicketSelect = (ticketId) => {
-        setSelectedTickets(prev => 
-            prev.includes(ticketId) 
+        setSelectedTickets(prev =>
+            prev.includes(ticketId)
                 ? prev.filter(id => id !== ticketId)
                 : [...prev, ticketId]
         );
+    };
+
+    const handleExport = () => {
+        // Build query string from active filters
+        const params = new URLSearchParams();
+        Object.keys(activeFilters).forEach(key => {
+            if (activeFilters[key] && activeFilters[key] !== '') {
+                params.append(key, activeFilters[key]);
+            }
+        });
+        
+        // Create export URL with filters
+        const exportUrl = route('admin.support.export') + (params.toString() ? '?' + params.toString() : '');
+        
+        // Open in new window to trigger download
+        window.open(exportUrl, '_blank');
     };
 
     const handleSelectAll = () => {
@@ -90,9 +106,9 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
     };
 
     return (
-        <MainLayout>
+        <AuthenticatedLayout>
             <Head title="Support Management" />
-            
+
             <div className="py-6">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Header */}
@@ -110,7 +126,7 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
                                     View Analytics
                                 </Link>
                                 <button
-                                    onClick={() => router.get(route('admin.support.export'), activeFilters)}
+                                    onClick={handleExport}
                                     className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center"
                                 >
                                     <Download className="w-4 h-4 mr-2" />
@@ -347,7 +363,7 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="text-sm text-gray-900">
-                                                    {ticket.operator?.name || 'N/A'}
+                                                    {ticket.operator?.CoyRemitterName || ticket.operator?.name || 'N/A'}
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">
@@ -414,6 +430,6 @@ export default function Index({ tickets, stats, adminUsers, filters }) {
                     </div>
                 </div>
             </div>
-        </MainLayout>
+        </AuthenticatedLayout>
     );
 }

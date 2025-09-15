@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Show({ taxBill, transactions }) {
   const getStatusColor = (status) => {
@@ -17,7 +17,7 @@ export default function Show({ taxBill, transactions }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Tax Bill: ${taxBill.bill_reference}`} />
 
       <div className="py-6">
@@ -87,7 +87,7 @@ export default function Show({ taxBill, transactions }) {
                 </div>
                 <div className="bg-white px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                   <dt className="text-sm font-medium text-gray-500">Total Amount</dt>
-                  <dd className="mt-1 text-sm font-bold text-green-600 sm:mt-0 sm:col-span-2">₦{taxBill.total_amount.toLocaleString()}</dd>
+                  <dd className="mt-1 text-sm font-bold text-green-600 sm:mt-0 sm:col-span-2">â‚¦{taxBill.total_amount.toLocaleString()}</dd>
                 </div>
                 <div className="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                   <dt className="text-sm font-medium text-gray-500">Due Date</dt>
@@ -134,7 +134,7 @@ export default function Show({ taxBill, transactions }) {
                 <div className="flex flex-col mt-4 sm:mt-0">
                   <span className="text-sm font-medium text-gray-500">Total Winnings</span>
                   <span className="mt-1 text-2xl font-semibold text-gray-900">
-                    ₦{transactions.reduce((sum, t) => sum + t.winning_amount, 0).toLocaleString()}
+                    â‚¦{transactions.reduce((sum, t) => sum + t.winning_amount, 0).toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -145,7 +145,7 @@ export default function Show({ taxBill, transactions }) {
                 </div>
                 <div className="flex flex-col mt-4 sm:mt-0">
                   <span className="text-sm font-medium text-gray-500">Total Tax</span>
-                  <span className="mt-1 text-2xl font-semibold text-green-600">₦{taxBill.total_amount.toLocaleString()}</span>
+                  <span className="mt-1 text-2xl font-semibold text-green-600">â‚¦{taxBill.total_amount.toLocaleString()}</span>
                 </div>
               </div>
             </div>
@@ -228,13 +228,13 @@ export default function Show({ taxBill, transactions }) {
                             )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.bet_amount.toLocaleString()}
+                            â‚¦{transaction.bet_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.winning_amount.toLocaleString()}
+                            â‚¦{transaction.winning_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ₦{transaction.tax_amount.toLocaleString()}
+                            â‚¦{transaction.tax_amount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {new Date(transaction.transaction_date).toLocaleString()}
@@ -260,6 +260,6 @@ export default function Show({ taxBill, transactions }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

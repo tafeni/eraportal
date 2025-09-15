@@ -18,14 +18,29 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
         
-        // Ensure user is an operator
-        if (!$user->isOperator()) {
-            abort(403, 'Access denied. Only operators can access this page.');
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this page.');
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
         }
 
         return Inertia::render('Operator/Profile/Show', [
             'user' => $user,
-            'operator' => $user->operator
+            'operator' => $operator
         ]);
     }
 
@@ -36,14 +51,29 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
         
-        // Ensure user is an operator
-        if (!$user->isOperator()) {
-            abort(403, 'Access denied. Only operators can access this page.');
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this page.');
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
         }
 
         return Inertia::render('Operator/Profile/Edit', [
             'user' => $user,
-            'operator' => $user->operator
+            'operator' => $operator
         ]);
     }
 
@@ -54,9 +84,24 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
         
-        // Ensure user is an operator
-        if (!$user->isOperator()) {
-            abort(403, 'Access denied. Only operators can access this page.');
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this page.');
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
         }
         
         $validationRules = [
@@ -64,8 +109,8 @@ class ProfileController extends Controller
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             // Operator company details
             'company_name' => 'required|string|max:255',
-            'rc_number' => 'required|string|max:255|unique:operators,rc_number,' . $user->operator->id,
-            'company_email' => 'required|string|email|max:255|unique:operators,email,' . $user->operator->id,
+            'rc_number' => 'required|string|max:255|unique:operators,rc_number,' . $operator->id,
+            'company_email' => 'required|string|email|max:255|unique:operators,email,' . $operator->id,
             'contact_person' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:1000',
@@ -89,8 +134,7 @@ class ProfileController extends Controller
         
         $user->save();
         
-        // Update operator data
-        $operator = $user->operator;
+        // Update operator data (use the operator record we determined above)
         $operator->CoyRemitterName = $validated['company_name'];
         $operator->rc_number = $validated['rc_number'];
         $operator->email = $validated['company_email'];

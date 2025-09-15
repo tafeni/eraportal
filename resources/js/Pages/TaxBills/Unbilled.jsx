@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Unbilled({ unbilledTransactions, operators, filters }) {
   const [searchParams, setSearchParams] = useState({
@@ -17,7 +17,7 @@ export default function Unbilled({ unbilledTransactions, operators, filters }) {
   };
 
   const formatCurrency = (amount) => {
-    return amount.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }).replace('NGN', '₦');
+    return amount.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }).replace('NGN', 'â‚¦');
   };
 
   // Calculate totals
@@ -37,17 +37,17 @@ export default function Unbilled({ unbilledTransactions, operators, filters }) {
         count: 0,
       };
     }
-    
+
     acc[operatorId].transactions.push(transaction);
     acc[operatorId].totalTax += transaction.tax_amount;
     acc[operatorId].totalWinnings += transaction.winning_amount;
     acc[operatorId].count += 1;
-    
+
     return acc;
   }, {});
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Unbilled Transactions" />
 
       <div className="py-6">
@@ -91,7 +91,7 @@ export default function Unbilled({ unbilledTransactions, operators, filters }) {
                   ))}
                 </select>
               </div>
-              
+
               <div>
                 <label htmlFor="date_from" className="block text-sm font-medium text-gray-700 mb-1">
                   Date From
@@ -104,7 +104,7 @@ export default function Unbilled({ unbilledTransactions, operators, filters }) {
                   onChange={(e) => setSearchParams({ ...searchParams, date_from: e.target.value })}
                 />
               </div>
-              
+
               <div>
                 <label htmlFor="date_to" className="block text-sm font-medium text-gray-700 mb-1">
                   Date To
@@ -117,7 +117,7 @@ export default function Unbilled({ unbilledTransactions, operators, filters }) {
                   onChange={(e) => setSearchParams({ ...searchParams, date_to: e.target.value })}
                 />
               </div>
-              
+
               <div className="flex items-end">
                 <button
                   type="submit"
@@ -307,6 +307,6 @@ export default function Unbilled({ unbilledTransactions, operators, filters }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

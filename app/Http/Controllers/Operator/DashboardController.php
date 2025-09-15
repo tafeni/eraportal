@@ -20,13 +20,27 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         
-        // Ensure user is an operator
-        if (!$user->isOperator()) {
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
             \Log::warning('Non-operator user attempted to access operator dashboard', ['user_id' => $user->id]);
-            abort(403, 'Access denied. Only operators can access this dashboard.');
+            abort(403, 'Access denied. Only operators and operator staff can access this dashboard.');
         }
 
-        $operator = $user->operator;
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            // For operator staff, get the parent's operator record
+            $operator = $user->parent->operator;
+        }
         
         if (!$operator) {
             \Log::error('Operator user has no operator record', ['user_id' => $user->id]);
@@ -180,13 +194,27 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         
-        // Ensure user is an operator
-        if (!$user->isOperator()) {
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
             \Log::warning('Non-operator user attempted to export report', ['user_id' => $user->id]);
-            abort(403, 'Access denied. Only operators can export reports.');
+            abort(403, 'Access denied. Only operators and operator staff can export reports.');
         }
 
-        $operator = $user->operator;
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            // For operator staff, get the parent's operator record
+            $operator = $user->parent->operator;
+        }
         
         if (!$operator) {
             \Log::error('Operator user has no operator record', ['user_id' => $user->id]);

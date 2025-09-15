@@ -4,11 +4,11 @@ import { Toaster, toast } from 'react-hot-toast';
 import { Plus, Edit, Trash2, Eye, Receipt, ArrowLeft, ToggleLeft, ToggleRight } from 'lucide-react';
 
 // Layouts
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 // Utility function for currency formatting
 const formatCurrency = (amount) => {
-  return amount ? `₦${amount.toLocaleString('en-NG')}` : '₦0';
+  return amount ? `â‚¦${amount.toLocaleString('en-NG')}` : 'â‚¦0';
 };
 
 export default function Index({ revenueCodes, flash }) {
@@ -38,7 +38,7 @@ export default function Index({ revenueCodes, flash }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Revenue Codes Management" />
       <Toaster position="top-right" />
 
@@ -241,6 +241,6 @@ export default function Index({ revenueCodes, flash }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Create({ operators, unbilledTransactions }) {
   const [selectedOperator, setSelectedOperator] = useState('');
@@ -37,7 +37,7 @@ export default function Create({ operators, unbilledTransactions }) {
 
   const handleTransactionSelection = (transactionId, isChecked, taxAmount) => {
     let newSelectedTransactions;
-    
+
     if (isChecked) {
       newSelectedTransactions = [...selectedTransactions, transactionId];
       setTotalTaxAmount(totalTaxAmount + taxAmount);
@@ -45,7 +45,7 @@ export default function Create({ operators, unbilledTransactions }) {
       newSelectedTransactions = selectedTransactions.filter((id) => id !== transactionId);
       setTotalTaxAmount(totalTaxAmount - taxAmount);
     }
-    
+
     setSelectedTransactions(newSelectedTransactions);
     setData('transaction_ids', newSelectedTransactions);
   };
@@ -54,7 +54,7 @@ export default function Create({ operators, unbilledTransactions }) {
     if (e.target.checked) {
       const allTransactionIds = filteredTransactions.map((transaction) => transaction.id);
       const totalTax = filteredTransactions.reduce((sum, transaction) => sum + transaction.tax_amount, 0);
-      
+
       setSelectedTransactions(allTransactionIds);
       setData('transaction_ids', allTransactionIds);
       setTotalTaxAmount(totalTax);
@@ -71,24 +71,24 @@ export default function Create({ operators, unbilledTransactions }) {
   };
 
   const formatCurrency = (amount) => {
-    return amount.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }).replace('NGN', '₦');
+    return amount.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }).replace('NGN', 'â‚¦');
   };
 
   // Calculate earliest and latest transaction dates for the selected transactions
   const calculateDateRange = () => {
     if (selectedTransactions.length === 0) return { earliest: null, latest: null };
-    
-    const selectedTransactionObjects = filteredTransactions.filter(t => 
+
+    const selectedTransactionObjects = filteredTransactions.filter(t =>
       selectedTransactions.includes(t.id)
     );
-    
+
     const dates = selectedTransactionObjects.map(t => new Date(t.transaction_date));
     const earliest = new Date(Math.min(...dates));
     const latest = new Date(Math.max(...dates));
-    
-    return { 
-      earliest: earliest.toISOString().split('T')[0], 
-      latest: latest.toISOString().split('T')[0] 
+
+    return {
+      earliest: earliest.toISOString().split('T')[0],
+      latest: latest.toISOString().split('T')[0]
     };
   };
 
@@ -98,7 +98,7 @@ export default function Create({ operators, unbilledTransactions }) {
     if (earliest && latest) {
       setData('period_start', earliest);
       setData('period_end', latest);
-      
+
       // Set due date to 30 days after the period end
       const dueDate = new Date(latest);
       dueDate.setDate(dueDate.getDate() + 30);
@@ -107,7 +107,7 @@ export default function Create({ operators, unbilledTransactions }) {
   }, [selectedTransactions]);
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Generate Tax Bill" />
 
       <div className="py-6">
@@ -324,6 +324,6 @@ export default function Create({ operators, unbilledTransactions }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

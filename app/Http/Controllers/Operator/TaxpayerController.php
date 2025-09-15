@@ -17,11 +17,25 @@ class TaxpayerController extends Controller
     {
         $user = Auth::user();
         
-        if (!$user->isOperator()) {
-            abort(403, 'Access denied.');
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
         }
 
-        $operator = $user->operator;
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
 
         // Get taxpayers associated with this operator through transactions
         $taxpayers = Taxpayer::query()
@@ -119,11 +133,25 @@ class TaxpayerController extends Controller
     {
         $user = Auth::user();
         
-        if (!$user->isOperator()) {
-            abort(403, 'Access denied.');
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
         }
 
-        $operator = $user->operator;
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
 
         // Load related transactions for this taxpayer
         $transactions = $taxpayer->transactions()
@@ -152,11 +180,25 @@ class TaxpayerController extends Controller
     {
         $user = Auth::user();
         
-        if (!$user->isOperator()) {
-            abort(403, 'Access denied.');
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
         }
 
-        $operator = $user->operator;
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
 
         // Validate and sanitize sort parameters
         $allowedSortFields = [
@@ -326,11 +368,25 @@ class TaxpayerController extends Controller
     {
         $user = Auth::user();
         
-        if (!$user->isOperator()) {
-            abort(403, 'Access denied.');
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
         }
 
-        $operator = $user->operator;
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
 
         // Verify that this taxpayer has transactions with this operator
         $hasTransactions = $taxpayer->transactions()
@@ -354,11 +410,25 @@ class TaxpayerController extends Controller
     {
         $user = Auth::user();
         
-        if (!$user->isOperator()) {
-            abort(403, 'Access denied.');
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            abort(403, 'Access denied. Only operators and operator staff can access this resource.');
         }
 
-        $operator = $user->operator;
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
+        }
 
         // Verify that this taxpayer has transactions with this operator
         $hasTransactions = $taxpayer->transactions()

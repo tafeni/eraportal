@@ -1,10 +1,10 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Show({ title, user }) {
   return (
-    <MainLayout title={title}>
+    <AuthenticatedLayout title={title}>
       <Head title={title || "My Profile"} />
 
       <div className="py-6">
@@ -53,6 +53,6 @@ export default function Show({ title, user }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

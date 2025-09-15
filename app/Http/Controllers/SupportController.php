@@ -12,9 +12,66 @@ class SupportController extends Controller
      */
     public function index()
     {
-        return Inertia::render('PlaceholderPage', [
-            'title' => 'Support',
-            'description' => 'Get help and support for the tax collection system.'
+        // Get support data for the dashboard
+        $supportData = [
+            'overview' => [
+                'total_tickets' => 45,
+                'open_tickets' => 12,
+                'resolved_tickets' => 28,
+                'pending_tickets' => 5,
+                'avg_response_time' => '2.5 hours',
+                'satisfaction_rate' => '94%'
+            ],
+            'recent_tickets' => [
+                [
+                    'id' => 'TKT-001',
+                    'subject' => 'Tax calculation issue',
+                    'status' => 'open',
+                    'priority' => 'high',
+                    'created_at' => now()->subHours(2)->toISOString(),
+                    'user_name' => 'John Doe'
+                ],
+                [
+                    'id' => 'TKT-002',
+                    'subject' => 'Login problems',
+                    'status' => 'resolved',
+                    'priority' => 'medium',
+                    'created_at' => now()->subHours(5)->toISOString(),
+                    'user_name' => 'Jane Smith'
+                ],
+                [
+                    'id' => 'TKT-003',
+                    'subject' => 'Report generation error',
+                    'status' => 'pending',
+                    'priority' => 'low',
+                    'created_at' => now()->subHours(8)->toISOString(),
+                    'user_name' => 'Mike Johnson'
+                ]
+            ],
+            'knowledge_base' => [
+                [
+                    'title' => 'How to generate tax reports',
+                    'category' => 'Reports',
+                    'views' => 245,
+                    'helpful_votes' => 38
+                ],
+                [
+                    'title' => 'Troubleshooting login issues',
+                    'category' => 'Authentication',
+                    'views' => 189,
+                    'helpful_votes' => 42
+                ],
+                [
+                    'title' => 'Understanding tax calculations',
+                    'category' => 'Tax Management',
+                    'views' => 156,
+                    'helpful_votes' => 29
+                ]
+            ]
+        ];
+
+        return Inertia::render('Support/Index', [
+            'supportData' => $supportData
         ]);
     }
 

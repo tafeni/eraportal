@@ -3,11 +3,11 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Save, Receipt } from 'lucide-react';
 
 // Layouts
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 // Utility function for currency formatting
 const formatCurrency = (amount) => {
-  return amount ? `₦${amount.toLocaleString('en-NG')}` : '₦0';
+  return amount ? `â‚¦${amount.toLocaleString('en-NG')}` : 'â‚¦0';
 };
 
 export default function Edit({ revenueCode }) {
@@ -23,7 +23,7 @@ export default function Edit({ revenueCode }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title={`Edit Revenue Code - ${revenueCode.code}`} />
 
       <div className="min-h-screen bg-gray-50 py-8">
@@ -147,6 +147,6 @@ export default function Edit({ revenueCode }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function Import({ operators }) {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  
+
   const { data, setData, post, processing, errors, reset, progress } = useForm({
     operator_id: '',
     file: null,
@@ -33,7 +33,7 @@ export default function Import({ operators }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     setIsUploading(true);
-    
+
     post(route('transactions.import.store'), {
       onProgress: (progress) => {
         setUploadProgress(progress.percentage);
@@ -57,7 +57,7 @@ export default function Import({ operators }) {
   };
 
   return (
-    <MainLayout>
+    <AuthenticatedLayout>
       <Head title="Import Transactions" />
 
       <div className="py-6">
@@ -369,8 +369,8 @@ export default function Import({ operators }) {
                 <div className="px-4 py-3 bg-gray-50 border-t border-gray-200">
                   <div className="flex items-center">
                     <div className="w-full bg-gray-200 rounded-full h-2.5 mr-4">
-                      <div 
-                        className="bg-green-600 h-2.5 rounded-full" 
+                      <div
+                        className="bg-green-600 h-2.5 rounded-full"
                         style={{ width: `${uploadProgress}%` }}
                       ></div>
                     </div>
@@ -392,6 +392,6 @@ export default function Import({ operators }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }
