@@ -17,3 +17,5 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+/resources/js/Pages/Operator/TaxBills/PaymentGateway.jsx
+/config/services.php
