@@ -35,7 +35,7 @@ return [
         'api_url' => env('PAYERID_API_URL', 'https://xxsg.ebs-rcm.com/Interface/CreatePIDNIN'),
         'client_id' => env('ABC_CLIENT_ID'),
         'key' => env('ABC_KEY'),
-        'state' => env('WEBGUID_STATE', 'xxsg'),
+        'state' => env('WEBGUID_STATE', 'XXSG'),
     ],
 
     'webguid' => [
