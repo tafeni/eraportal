@@ -1,8 +1,32 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState, useRef, useEffect } from 'react';
+import { NotificationProvider, useNotification } from '@/Contexts/NotificationContext';
 
-export default function AuthenticatedLayout({ children }) {
-    const { auth, url } = usePage().props;
+// Flash message handler component
+function FlashMessageHandler() {
+    const { flash } = usePage().props;
+    const { success, error, warning, info } = useNotification();
+
+    useEffect(() => {
+        if (flash?.success) {
+            success(flash.success);
+        }
+        if (flash?.error) {
+            error(flash.error);
+        }
+        if (flash?.warning) {
+            warning(flash.warning);
+        }
+        if (flash?.info) {
+            info(flash.info);
+        }
+    }, [flash, success, error, warning, info]);
+
+    return null;
+}
+
+function AuthenticatedLayoutContent({ children }) {
+    const { auth, url, menuItems: userMenuItems, impersonationNotice } = usePage().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const dropdownRef = useRef(null);
@@ -27,8 +51,13 @@ export default function AuthenticatedLayout({ children }) {
     // Role detection logic
     const isOperator = user?.role === 'operator';
     const isAdmin = user?.role === 'admin';
+    const isSuperAdmin = user?.role === 'superadmin';
+    const isStaff = user?.role === 'staff';
 
-    // Define menu items for different user types
+    // Use dynamic menu items from backend if available, otherwise fallback to static menus
+    const dynamicMenuItems = userMenuItems || [];
+    
+    // Fallback static menu items for different user types (for backward compatibility)
     const adminMenuItems = [
         { name: 'Dashboard', href: '/dashboard', icon: '📊' },
         { name: 'User Management', href: '/users', icon: '👥' },
@@ -56,8 +85,38 @@ export default function AuthenticatedLayout({ children }) {
         { name: 'Support', href: '/operator/support', icon: '💬' }
     ];
 
-    // Select appropriate menu items and colors based on user role
-    const menuItems = isOperator ? operatorMenuItems : adminMenuItems;
+    // Select appropriate menu items based on role and hierarchical assignment system
+    let menuItems = [];
+    
+    if (isSuperAdmin) {
+        // Superadmin always gets all admin menu items (they have full access)
+        menuItems = adminMenuItems;
+    } else if (isAdmin || isStaff) {
+        // Admin and Staff see intersection of available admin menus and assigned menus
+        if (dynamicMenuItems && Array.isArray(dynamicMenuItems) && dynamicMenuItems.length > 0) {
+            const assignedMenuUrls = dynamicMenuItems.map(item => item.url || item.route);
+            menuItems = adminMenuItems.filter(staticItem => 
+                assignedMenuUrls.includes(staticItem.href)
+            );
+        } else {
+            // No assigned menus = no access
+            menuItems = [];
+        }
+    } else if (isOperator) {
+        // Operators see intersection of available operator menus and assigned menus
+        if (dynamicMenuItems && Array.isArray(dynamicMenuItems) && dynamicMenuItems.length > 0) {
+            const assignedMenuUrls = dynamicMenuItems.map(item => item.url || item.route);
+            menuItems = operatorMenuItems.filter(staticItem => 
+                assignedMenuUrls.includes(staticItem.href)
+            );
+        } else {
+            // No assigned menus = no access
+            menuItems = [];
+        }
+    } else {
+        // Unknown role = no access
+        menuItems = [];
+    }
     const sidebarBg = isOperator ? 'from-blue-800 to-blue-900' : 'from-slate-800 to-slate-900';
     const headerBg = isOperator ? 'bg-blue-600' : 'bg-slate-700';
     const activeMenuBg = isOperator ? 'bg-blue-700' : 'bg-slate-600';
@@ -65,6 +124,25 @@ export default function AuthenticatedLayout({ children }) {
 
     return (
         <div className="min-h-screen bg-gray-50">
+            {/* Flash Message Handler */}
+            <FlashMessageHandler />
+            
+            {/* Impersonation Notice */}
+            {impersonationNotice && (
+                <div className="bg-yellow-500 text-yellow-900 px-4 py-2 text-sm font-medium text-center">
+                    <span className="mr-2">⚠️</span>
+                    You are impersonating {impersonationNotice.impersonated_user} 
+                    <span className="mx-2">|</span>
+                    <Link 
+                        href="/impersonation/stop" 
+                        method="post" 
+                        className="underline hover:no-underline font-semibold"
+                    >
+                        Stop Impersonation
+                    </Link>
+                </div>
+            )}
+
             {/* Mobile sidebar backdrop */}
             {sidebarOpen && (
                 <div
@@ -276,5 +354,13 @@ export default function AuthenticatedLayout({ children }) {
                 </main>
             </div>
         </div>
+    );
+}
+
+export default function AuthenticatedLayout({ children }) {
+    return (
+        <NotificationProvider>
+            <AuthenticatedLayoutContent>{children}</AuthenticatedLayoutContent>
+        </NotificationProvider>
     );
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { 
   User, 
   Mail, 
@@ -17,7 +17,7 @@ import {
   UserPlus
 } from 'lucide-react';
 
-export default function Create({ title }) {
+export default function Create({ auth, title }) {
   const { data, setData, post, processing, errors, reset } = useForm({
     name: '',
     email: '',
@@ -51,7 +51,7 @@ export default function Create({ title }) {
   };
 
   return (
-    <MainLayout title={title}>
+    <AuthenticatedLayout user={auth.user}>
       <Head title={title || "Create User"} />
 
       <div className="py-6">
@@ -523,6 +523,6 @@ export default function Create({ title }) {
           </div>
         </div>
       </div>
-    </MainLayout>
+    </AuthenticatedLayout>
   );
 }

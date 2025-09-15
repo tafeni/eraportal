@@ -28,7 +28,10 @@ class UserController extends Controller
     public function create()
     {
         return Inertia::render('Users/Create', [
-            'title' => 'Create User'
+            'title' => 'Create User',
+            'auth' => [
+                'user' => auth()->user()
+            ]
         ]);
     }
 
