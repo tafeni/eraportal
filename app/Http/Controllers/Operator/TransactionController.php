@@ -500,13 +500,18 @@ class TransactionController extends Controller
                 $result['date_format_errors'] = $dateFormatErrors;
             }
             
+            // Always return JSON for AJAX requests (including fetch)
             return response()->json($result, $failedCount > 0 ? 422 : 200);
         } catch (\Exception $e) {
             \Log::error('CSV upload error: ' . $e->getMessage());
-            return response()->json([
+            
+            $errorResult = [
                 'success' => false,
                 'message' => 'An error occurred while processing the CSV file: ' . $e->getMessage()
-            ], 500);
+            ];
+            
+            // Always return JSON for AJAX requests (including fetch)
+            return response()->json($errorResult, 500);
         }
     }
 

@@ -45,6 +45,8 @@ export default function TransactionsIndex({
     // Check for flash messages on component mount
     useEffect(() => {
         console.log('Flash message received:', flash);
+        console.log('Flash type:', flash?.type);
+        console.log('Flash data:', flash?.data);
         
         if (flash?.type === 'success' || flash?.type === 'warning') {
             console.log('Setting upload results:', flash.data);
@@ -229,31 +231,49 @@ export default function TransactionsIndex({
             return;
         }
 
-        // Use axios to make the request directly
+        // Use axios for direct response handling to avoid flash message issues
         const formData = new FormData();
         formData.append('file', data.file);
-        formData.append('_token', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
-
+        
+        // Get CSRF token more reliably
+        const getCsrfToken = () => {
+            const metaToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (metaToken) return metaToken;
+            
+            // Fallback: get from page props if available
+            return window.Laravel?.csrfToken || null;
+        };
+        
+        const csrfToken = getCsrfToken();
+        if (csrfToken) {
+            formData.append('_token', csrfToken);
+        }
+        
         try {
-            const response = await axios.post(route('operator.transactions.bulk-upload'), formData, {
+            const response = await fetch(route('operator.transactions.bulk-upload'), {
+                method: 'POST',
+                body: formData,
                 headers: {
-                    'Content-Type': 'multipart/form-data',
-                    'X-Requested-With': 'XMLHttpRequest'
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || ''
                 }
             });
-
-            console.log('Upload success response:', response.data);
             
-            if (response.data.success) {
-                setUploadResults(response.data);
+            const result = await response.json();
+            console.log('Upload response:', result);
+            
+            if (response.ok) {
+                // Show success results in modal
+                setUploadResults(result);
             } else {
-                setUploadError(response.data);
+                // Show error in modal
+                setUploadError(result);
             }
             
             // Reset the form
-            setData('file', null);
+            reset();
             
-            // Make sure the file input is cleared
+            // Clear the file input
             const fileInput = document.getElementById('csv-file-input');
             if (fileInput) {
                 fileInput.value = '';
@@ -261,15 +281,10 @@ export default function TransactionsIndex({
             
         } catch (error) {
             console.error('Upload error:', error);
-            
-            if (error.response && error.response.data) {
-                console.log('Error response data:', error.response.data);
-                setUploadError(error.response.data);
-            } else {
-                setUploadError({
-                    message: 'An unexpected error occurred while uploading the file.'
-                });
-            }
+            setUploadError({
+                message: 'An error occurred while uploading the file.',
+                error: error.message
+            });
         }
     };
 

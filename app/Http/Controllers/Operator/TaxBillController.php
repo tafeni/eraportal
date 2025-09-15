@@ -199,7 +199,8 @@ class TaxBillController extends Controller
     }
 
     /**
-     * Validate taxpayer data with external e-tax API.
+     * Validate that taxpayers exist and have required data for bill creation.
+     * Note: Tax ID validation is not required for bill reference creation.
      */
     public function validateTaxpayers(Request $request)
     {
@@ -218,13 +219,6 @@ class TaxBillController extends Controller
             return response()->json(['error' => 'Access denied. Only operators and operator staff can access this resource.'], 403);
         }
 
-        // Get operator record - for operator staff, use their parent's operator record
-        if ($isOperator) {
-            $operator = $user->operator;
-        } else {
-            $operator = $user->parent->operator;
-        }
-
         $request->validate([
             'taxpayer_ids' => 'required|array',
             'taxpayer_ids.*' => 'exists:taxpayers,id',
@@ -235,7 +229,7 @@ class TaxBillController extends Controller
         $successCount = 0;
         $errorCount = 0;
 
-        // Process each taxpayer
+        // Simply validate that taxpayers exist and have basic required data
         foreach ($taxpayerIds as $taxpayerId) {
             $taxpayer = Taxpayer::find($taxpayerId);
             
@@ -248,45 +242,22 @@ class TaxBillController extends Controller
                 continue;
             }
 
-            try {
-                // Simulate external API call to e-tax system
-                // In a real implementation, this would be an actual API call
-                \Log::info("Validating taxpayer with ID: {$taxpayerId}, BVN: {$taxpayer->bvn}, NIN: {$taxpayer->nin}");
-                
-                // Check if taxpayer has BVN or NIN for validation
-                if (empty($taxpayer->bvn) && empty($taxpayer->nin)) {
-                    $results[$taxpayerId] = [
-                        'success' => false,
-                        'message' => 'Taxpayer has no BVN or NIN for validation',
-                    ];
-                    $errorCount++;
-                    continue;
-                }
-
-                // Simulate API response - in real implementation, this would come from the external API
-                $taxIdFromApi = $taxpayer->tax_id ?? 'TAX' . str_pad(rand(1000, 9999), 6, '0', STR_PAD_LEFT);
-                
-                // Update taxpayer with tax_id from API if not already set
-                if (empty($taxpayer->tax_id)) {
-                    $taxpayer->tax_id = $taxIdFromApi;
-                    $taxpayer->save();
-                }
-
-                $results[$taxpayerId] = [
-                    'success' => true,
-                    'message' => 'Taxpayer validated successfully',
-                    'tax_id' => $taxpayer->tax_id,
-                ];
-                $successCount++;
-                
-            } catch (\Exception $e) {
-                \Log::error("Error validating taxpayer {$taxpayerId}: " . $e->getMessage());
+            // Check if taxpayer has required basic information
+            if (empty($taxpayer->first_name) || empty($taxpayer->last_name)) {
                 $results[$taxpayerId] = [
                     'success' => false,
-                    'message' => 'API validation error: ' . $e->getMessage(),
+                    'message' => 'Taxpayer missing required name information',
                 ];
                 $errorCount++;
+                continue;
             }
+
+            $results[$taxpayerId] = [
+                'success' => true,
+                'message' => 'Taxpayer data is valid for bill creation',
+                'taxpayer_name' => $taxpayer->first_name . ' ' . $taxpayer->last_name,
+            ];
+            $successCount++;
         }
 
         return response()->json([
@@ -413,8 +384,24 @@ class TaxBillController extends Controller
     {
         $user = Auth::user();
         
-        if (!$user->isOperator()) {
-            return response()->json(['error' => 'Access denied'], 403);
+        // Load parent relationship for staff users
+        if ($user->role === 'staff') {
+            $user->load('parent');
+        }
+        
+        // Check if user is an operator OR operator staff (staff with operator parent)
+        $isOperator = $user->isOperator();
+        $isOperatorStaff = $user->role === 'staff' && $user->parent && $user->parent->role === 'operator';
+        
+        if (!$isOperator && !$isOperatorStaff) {
+            return response()->json(['error' => 'Access denied. Only operators and operator staff can access this resource.'], 403);
+        }
+
+        // Get operator record - for operator staff, use their parent's operator record
+        if ($isOperator) {
+            $operator = $user->operator;
+        } else {
+            $operator = $user->parent->operator;
         }
 
         $request->validate([
@@ -422,86 +409,35 @@ class TaxBillController extends Controller
             'taxpayer_ids.*' => 'exists:taxpayers,id',
             'date_from' => 'required|date',
             'date_to' => 'required|date|after_or_equal:date_from',
-            'agency_code_id' => 'nullable|exists:agency_codes,id',
-            'revenue_code_id' => 'nullable|exists:revenue_codes,id',
+            'agency_code_id' => 'required|exists:agency_codes,id',
+            'revenue_code_id' => 'required|exists:revenue_codes,id',
         ]);
 
         \Log::info("Starting tax bill creation process", [
+            'operator_id' => $operator->id,
+            'operator_rc' => $operator->rc_number,
             'taxpayer_ids' => $request->taxpayer_ids,
             'date_range' => [$request->date_from, $request->date_to],
             'agency_code_id' => $request->agency_code_id,
             'revenue_code_id' => $request->revenue_code_id,
         ]);
 
-        $operator = $user->operator;
         $taxpayerIds = $request->taxpayer_ids;
         
         try {
             // Begin transaction
             DB::beginTransaction();
             
-            // STEP 1: Process taxpayers without tax_id and send to external API
-            $taxpayersWithoutTaxId = Taxpayer::whereIn('id', $taxpayerIds)
-                ->whereNull('tax_id')
-                ->orWhere('tax_id', '')
-                ->get();
-            
-            \Log::info("Found taxpayers without tax_id", ['count' => $taxpayersWithoutTaxId->count()]);
-            
-            if ($taxpayersWithoutTaxId->count() > 0) {
-                // Prepare data for external API
-                $taxpayerData = [];
-                foreach ($taxpayersWithoutTaxId as $taxpayer) {
-                    $taxpayerData[] = [
-                        'id' => $taxpayer->id,
-                        'first_name' => $taxpayer->first_name,
-                        'last_name' => $taxpayer->last_name,
-                        'email' => $taxpayer->email,
-                        'phone' => $taxpayer->phone,
-                        'bvn' => $taxpayer->bvn,
-                        'nin' => $taxpayer->nin,
-                        'address' => $taxpayer->address,
-                    ];
-                }
-                
-                // Simulate external API call to generate tax_ids
-                \Log::info("Sending taxpayers without tax_id to external API", ['data' => $taxpayerData]);
-                
-                // Simulate API response with generated tax_ids
-                $apiResponse = $this->simulateExternalTaxIdApi($taxpayerData);
-                \Log::info("Received API response for tax_ids", ['response' => $apiResponse]);
-                
-                // Update taxpayers with new tax_ids from API response
-                foreach ($apiResponse as $updatedTaxpayer) {
-                    $taxpayer = Taxpayer::find($updatedTaxpayer['id']);
-                    if ($taxpayer) {
-                        $taxpayer->tax_id = $updatedTaxpayer['tax_id'];
-                        $taxpayer->save();
-                        \Log::info("Updated taxpayer with new tax_id", [
-                            'taxpayer_id' => $taxpayer->id,
-                            'tax_id' => $updatedTaxpayer['tax_id']
-                        ]);
-                    }
-                }
-            }
-            
-            // Get all selected taxpayers (now with tax_ids)
+            // Get all selected taxpayers
             $taxpayers = Taxpayer::whereIn('id', $taxpayerIds)->get();
-            \Log::info("Retrieved all selected taxpayers", ['count' => $taxpayers->count()]);
+            \Log::info("Retrieved selected taxpayers", ['count' => $taxpayers->count()]);
             
-            // Process each taxpayer separately to create individual tax bills
-            $billsCreated = [];
+            // Process transactions for all taxpayers
             $totalTaxAmount = 0;
             $totalTransactionsProcessed = 0;
-            $taxBillsData = [];
+            $allTransactionIds = [];
             
             foreach ($taxpayers as $taxpayer) {
-                \Log::info("Processing taxpayer", [
-                    'taxpayer_id' => $taxpayer->id,
-                    'name' => $taxpayer->first_name . ' ' . $taxpayer->last_name,
-                    'tax_id' => $taxpayer->tax_id
-                ]);
-                
                 // Get unbilled transactions for this taxpayer in the date range
                 $transactions = Transaction::where('taxpayer_id', $taxpayer->id)
                     ->where('operator_id', $operator->id)
@@ -509,138 +445,90 @@ class TaxBillController extends Controller
                     ->where('status', '!=', 'billed')
                     ->get();
                 
-                \Log::info("Found transactions for taxpayer", [
-                    'taxpayer_id' => $taxpayer->id,
-                    'transaction_count' => $transactions->count()
-                ]);
-                
-                if ($transactions->isEmpty()) {
-                    \Log::info("No transactions found for taxpayer, skipping", ['taxpayer_id' => $taxpayer->id]);
-                    continue; // Skip if no transactions found
+                if ($transactions->isNotEmpty()) {
+                    $totalTaxAmount += $transactions->sum('tax_amount');
+                    $totalTransactionsProcessed += $transactions->count();
+                    $allTransactionIds = array_merge($allTransactionIds, $transactions->pluck('id')->toArray());
                 }
-                
-                $taxpayerTaxAmount = $transactions->sum('tax_amount');
-                $totalTaxAmount += $taxpayerTaxAmount;
-                $transactionCount = $transactions->count();
-                $totalTransactionsProcessed += $transactionCount;
-                
-                $taxBillsData[] = [
-                    'taxpayer_id' => $taxpayer->id,
-                    'taxpayer_name' => $taxpayer->first_name . ' ' . $taxpayer->last_name,
-                    'tax_id' => $taxpayer->tax_id,
-                    'transaction_count' => $transactionCount,
-                    'total_amount' => $taxpayerTaxAmount,
-                    'transactions' => $transactions->pluck('id')->toArray(),
-                ];
-                
-                \Log::info("Added taxpayer to tax bills data", [
-                    'taxpayer_id' => $taxpayer->id,
-                    'transaction_count' => $transactionCount,
-                    'total_amount' => $taxpayerTaxAmount
-                ]);
             }
             
-            if (empty($taxBillsData)) {
+            if ($totalTransactionsProcessed === 0) {
                 \Log::info("No valid transactions found for any selected taxpayers, rolling back");
                 DB::rollBack();
                 return response()->json([
                     'success' => false,
-                    'message' => 'No valid transactions found for the selected taxpayers',
+                    'message' => 'No valid transactions found for the selected taxpayers in the specified date range.',
                 ], 400);
             }
             
-            // Create tax bill - WebGuid will be generated after creation
-            $primaryTaxpayerId = $taxBillsData[0]['taxpayer_id'];
+            // Get agency and revenue codes for WebGuid generation
+            $agencyCode = AgencyCode::find($request->agency_code_id);
+            $revenueCode = RevenueCode::find($request->revenue_code_id);
+            
+            if (!$agencyCode || !$revenueCode) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid agency code or revenue code provided.',
+                ], 400);
+            }
+            
+            // Create tax bill with temporary reference first
+            $primaryTaxpayerId = $taxpayerIds[0];
+            $tempBillRef = 'TEMP-' . time() . '-' . $primaryTaxpayerId;
             
             \Log::info("Creating tax bill with primary taxpayer", [
                 'primary_taxpayer_id' => $primaryTaxpayerId,
                 'total_amount' => $totalTaxAmount
             ]);
             
+            // Create tax bill with temporary reference first
+            $taxBill = TaxBill::create([
+                'operator_id' => $operator->id,
+                'taxpayer_id' => $primaryTaxpayerId,
+                'bill_reference' => $tempBillRef, // Temporary reference, will be updated with WebGuid
+                'period_start' => $request->date_from,
+                'period_end' => $request->date_to,
+                'total_amount' => $totalTaxAmount,
+                'status' => 'pending',
+                'due_date' => now()->addDays(30),
+                'agency_code_id' => $request->agency_code_id,
+                'revenue_code_id' => $request->revenue_code_id,
+            ]);
+            
+            \Log::info("Created tax bill with temporary reference", [
+                'tax_bill_id' => $taxBill->id,
+                'bill_reference' => $taxBill->bill_reference,
+                'total_amount' => $totalTaxAmount,
+            ]);
+            
+            // Generate WebGuid using operator's RC number
+            \Log::info("Generating WebGuid for bill reference", [
+                'operator_rc' => $operator->rc_number,
+                'agency_code' => $agencyCode->code,
+                'revenue_code' => $revenueCode->code,
+                'amount' => $totalTaxAmount
+            ]);
+            
             try {
-                // Generate a temporary bill reference that will be updated with WebGuid
-                $tempBillRef = 'TEMP-' . time() . '-' . $primaryTaxpayerId;
-                
-                $taxBill = TaxBill::create([
-                    'operator_id' => $operator->id,
-                    'taxpayer_id' => $primaryTaxpayerId, // Set the primary taxpayer ID
-                    'bill_reference' => $tempBillRef, // Temporary reference, will be updated with WebGuid
-                    'period_start' => $request->date_from,
-                    'period_end' => $request->date_to,
-                    'total_amount' => $totalTaxAmount,
-                    'status' => 'pending', // Mark as pending until payment
-                    'due_date' => now()->addDays(30),
-                    'agency_code_id' => !empty($request->agency_code_id) ? (int)$request->agency_code_id : null,
-                    'revenue_code_id' => !empty($request->revenue_code_id) ? (int)$request->revenue_code_id : null,
-                ]);
-                
-                \Log::info("Created tax bill", [
-                    'tax_bill_id' => $taxBill->id,
-                    'bill_reference' => $taxBill->bill_reference,
-                    'total_amount' => $totalTaxAmount,
-                ]);
-                
-                // Get the agency and revenue codes for the WebGuid API
-                $agencyCode = null;
-                $revenueCode = null;
-                
-                if ($request->agency_code_id) {
-                    $agencyCodeModel = AgencyCode::find($request->agency_code_id);
-                    if ($agencyCodeModel) {
-                        $agencyCode = $agencyCodeModel->code;
-                    }
-                }
-                
-                if ($request->revenue_code_id) {
-                    $revenueCodeModel = RevenueCode::find($request->revenue_code_id);
-                    if ($revenueCodeModel) {
-                        $revenueCode = $revenueCodeModel->code;
-                    }
-                }
-                
-                // WebGuid generation is now REQUIRED - both agency and revenue codes must be provided
-                if (!$agencyCode || !$revenueCode) {
-                    \Log::error("WebGuid generation failed: Missing required codes", [
-                        'agency_code' => $agencyCode,
-                        'revenue_code' => $revenueCode,
-                        'agency_code_id' => $request->agency_code_id,
-                        'revenue_code_id' => $request->revenue_code_id
-                    ]);
-                    
-                    DB::rollBack();
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Both Agency Code and Revenue Code are required for WebGuid generation',
-                    ], 400);
-                }
-                
-                // Generate WebGuid using the actual API
-                \Log::info("Generating WebGuid with codes", [
-                    'agency_code' => $agencyCode,
-                    'revenue_code' => $revenueCode,
-                    'operator_rc' => $operator->rc_number,
-                    'amount' => $totalTaxAmount
-                ]);
-                
                 $webGuidService = new WebGuidService();
                 $webGuidResponse = $webGuidService->generateWebGuid(
-                    $operator->rc_number,
-                    (string) $totalTaxAmount,
-                    $agencyCode,
-                    $revenueCode,
-                    'GTProPortal-TaxBill-' . $taxBill->id,
-                    now()->format('F Y')
+                    $operator->rc_number,           // Operator's RC number (PID)
+                    (string) $totalTaxAmount,       // Bill amount
+                    $agencyCode->code,              // Agency code
+                    $revenueCode->code,             // Revenue code
+                    'GTProPortal-TaxBill-' . $taxBill->id,  // Assessment reference
+                    now()->format('F Y')            // Applied date (period)
                 );
                 
                 \Log::info("WebGuid API response received", ['response' => $webGuidResponse]);
                 
-                // Update the tax bill with the WebGuid response
+                // Update tax bill with WebGuid as the primary bill reference
                 if ($webGuidResponse['success'] && isset($webGuidResponse['data']['WebGuid'])) {
                     $webGuid = $webGuidResponse['data']['WebGuid'];
                     
-                    // Use WebGuid as the bill reference
                     $taxBill->web_guid = $webGuid;
-                    $taxBill->bill_reference = $webGuid; // Use WebGuid as the primary bill reference
+                    $taxBill->bill_reference = $webGuid; // WebGuid becomes the primary bill reference
                     $taxBill->web_guid_response = $webGuidResponse['data'];
                     $taxBill->save();
                     
@@ -650,37 +538,47 @@ class TaxBillController extends Controller
                         'bill_reference' => $webGuid
                     ]);
                 } else {
-                    \Log::error("WebGuid API call failed", [
+                    \Log::error("WebGuid generation failed", [
                         'tax_bill_id' => $taxBill->id,
                         'response' => $webGuidResponse
                     ]);
                     
-                    // Don't fail the entire process, but log the error
-                    // The tax bill is still created, just without WebGuid
+                    // Use fallback bill number if WebGuid fails
+                    $fallbackBillNumber = $this->generateBillNumber($operator->id);
+                    $taxBill->bill_reference = $fallbackBillNumber;
+                    $taxBill->save();
+                    
+                    \Log::info("Used fallback bill number", [
+                        'tax_bill_id' => $taxBill->id,
+                        'bill_reference' => $fallbackBillNumber
+                    ]);
                 }
             } catch (\Exception $e) {
-                \Log::error("Error creating tax bill record", [
+                \Log::error("Error during WebGuid generation", [
                     'error' => $e->getMessage(),
-                    'trace' => $e->getTraceAsString()
+                    'tax_bill_id' => $taxBill->id
                 ]);
-                throw $e;
+                
+                // Use fallback bill number if WebGuid service fails
+                $fallbackBillNumber = $this->generateBillNumber($operator->id);
+                $taxBill->bill_reference = $fallbackBillNumber;
+                $taxBill->save();
             }
             
             // Update transactions to link them to this bill
-            foreach ($taxBillsData as $billData) {
-                foreach ($billData['transactions'] as $transactionId) {
-                    $transaction = Transaction::find($transactionId);
-                    if ($transaction) {
-                        $transaction->tax_bill_id = $taxBill->id;
-                        $transaction->status = 'billed';
-                        $transaction->save();
-                        \Log::info("Updated transaction", [
-                            'transaction_id' => $transaction->id,
-                            'tax_bill_id' => $taxBill->id,
-                        ]);
-                    }
+            foreach ($allTransactionIds as $transactionId) {
+                $transaction = Transaction::find($transactionId);
+                if ($transaction) {
+                    $transaction->tax_bill_id = $taxBill->id;
+                    $transaction->status = 'billed';
+                    $transaction->save();
                 }
             }
+            
+            \Log::info("Updated transactions with tax bill", [
+                'tax_bill_id' => $taxBill->id,
+                'transaction_count' => count($allTransactionIds)
+            ]);
             
             // Commit transaction
             DB::commit();
@@ -721,35 +619,6 @@ class TaxBillController extends Controller
         }
     }
     
-    /**
-     * Simulate external API call to generate tax IDs for taxpayers
-     * In production, this would be replaced with a real API call to https://etax.lirs.net/
-     */
-    private function simulateExternalTaxIdApi($taxpayerData)
-    {
-        $response = [];
-        
-        foreach ($taxpayerData as $taxpayer) {
-            // Generate a simulated tax ID
-            $prefix = 'N-';
-            $randomId = rand(1000000, 9999999);
-            $taxId = $prefix . $randomId;
-            
-            $response[] = [
-                'id' => $taxpayer['id'],
-                'tax_id' => $taxId,
-                'first_name' => $taxpayer['first_name'],
-                'last_name' => $taxpayer['last_name'],
-                'status' => 'success',
-                'message' => 'Tax ID generated successfully'
-            ];
-        }
-        
-        // Simulate API processing time
-        sleep(1);
-        
-        return $response;
-    }
     
 
     /**
