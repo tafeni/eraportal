@@ -24,9 +24,19 @@ export default function PaymentGateway({ taxBill, operator }) {
 
     const paymentGateways = [
         {
+            id: 'upperlink',
+            name: 'UPPERLINK',
+            subtitle: '',
+            logo: '🔗',
+            url: 'https://staging-govpay.radius.africa/payments/lagos/',
+            bgColor: 'bg-white',
+            textColor: 'text-gray-900',
+            subtitleColor: 'text-blue-600'
+        },
+        {
             id: 'techpay',
             name: 'TechPay',
-            subtitle: 'Recommended',
+            subtitle: '',
             logo: '💳',
             url: 'https://test.techpay.ng/#/etax/make_payment/Webguid/',
             bgColor: 'bg-white',
@@ -42,17 +52,8 @@ export default function PaymentGateway({ taxBill, operator }) {
             bgColor: 'bg-white',
             textColor: 'text-gray-900',
             subtitleColor: 'text-gray-500'
-        },
-        {
-            id: 'upperlink',
-            name: 'UPPERLINK',
-            subtitle: '',
-            logo: '🔗',
-            url: 'https://staging-govpay.radius.africa/payments/lagos/',
-            bgColor: 'bg-white',
-            textColor: 'text-gray-900',
-            subtitleColor: 'text-blue-600'
         }
+
     ];
 
     const handleGatewayClick = async (gateway) => {
