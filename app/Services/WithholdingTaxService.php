@@ -16,7 +16,7 @@ class WithholdingTaxService
 
     public function __construct()
     {
-        $this->apiUrl = 'https://revpay.ebs-rcm.com/BankPay/interface/withholdingtax';
+        $this->apiUrl = 'http://xxsg.ebs-rcm.com/Interface/withholdingtax';
         $this->clientId = config('services.webguid.client_id');
         $this->apiKey = config('services.webguid.key'); // Fixed: use 'key' instead of 'api_key'
         $this->state = 'LASG';
