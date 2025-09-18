@@ -71,9 +71,10 @@ class ApiController extends Controller
             ], 404);
         }
         
-        // Calculate tax amount (e.g., 5% of winning amount)
+        // Calculate tax amount (5% of NET winnings: winning_amount - bet_amount)
         $taxRate = 0.05; // This could be configurable in settings
-        $taxAmount = $validated['winning_amount'] * $taxRate;
+        $netWinnings = $validated['winning_amount'] - $validated['bet_amount'];
+        $taxAmount = max(0, $netWinnings * $taxRate); // Ensure tax amount is not negative
         
         // Create the transaction
         $transaction = Transaction::create([
@@ -361,9 +362,11 @@ class ApiController extends Controller
                 $isNewTaxpayer = false;
             }
             
-            // Calculate tax amount (5% of winning amount)
+            // Calculate tax amount (5% of NET winnings: total_amount_won - bet_amount)
             $taxRate = 0.05; // This could be configurable in settings
-            $taxAmount = $validated['total_amount_won'] * $taxRate;
+            $betAmount = $validated['bet_amount'] ?? 0; // Default to 0 if not provided
+            $netWinnings = $validated['total_amount_won'] - $betAmount;
+            $taxAmount = max(0, $netWinnings * $taxRate); // Ensure tax amount is not negative
             
             // Create the transaction
             $transaction = Transaction::create([
@@ -468,7 +471,7 @@ class ApiController extends Controller
                 ],
             ],
             'authentication' => 'Include your API key in the X-API-KEY header for all requests.',
-            'tax_calculation' => 'Tax is automatically calculated at 5% of the winning amount.',
+            'tax_calculation' => 'Tax is automatically calculated at 5% of the NET winnings (winning_amount - bet_amount).',
         ]);
     }
 }
