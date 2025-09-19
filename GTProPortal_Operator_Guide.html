@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTProPortal - Operator User Guide</title>
+    <style>
+        body { font-family: 'Calibri', 'Arial', sans-serif; line-height: 1.6; margin: 0; padding: 40px; color: #333; }
+        .header { text-align: center; border-bottom: 3px solid #2563eb; padding-bottom: 20px; margin-bottom: 40px; }
+        .header h1 { color: #2563eb; font-size: 28px; margin: 0; }
+        .formula-box { background-color: #eff6ff; border: 2px solid #2563eb; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center; }
+        .formula { font-size: 16px; font-weight: bold; color: #1f2937; background-color: #fff; padding: 10px; border-radius: 4px; margin: 10px 0; }
+        .example-box { background-color: #f0fdf4; border: 1px solid #16a34a; border-radius: 6px; padding: 15px; margin: 15px 0; }
+        .warning-box { background-color: #fef3c7; border: 1px solid #f59e0b; border-radius: 6px; padding: 15px; margin: 15px 0; }
+        .info-box { background-color: #eff6ff; border: 1px solid #3b82f6; border-radius: 6px; padding: 15px; margin: 15px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #d1d5db; padding: 12px; text-align: left; }
+        th { background-color: #f3f4f6; font-weight: bold; color: #374151; }
+        tr:nth-child(even) { background-color: #f9fafb; }
+        .code-block { background-color: #1f2937; color: #f9fafb; padding: 15px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 14px; margin: 15px 0; }
+        .currency { color: #16a34a; font-weight: bold; }
+        h1 { color: #2563eb; font-size: 24px; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; margin-top: 40px; }
+        h2 { color: #1f2937; font-size: 20px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>GTProPortal - Operator User Guide</h1>
+        <h2>Withholding Tax (WHT) Calculation System</h2>
+        <p><strong>Version 2.0 | Updated: September 2025</strong></p>
+    </div>
+
+    <h1>1. WHT Calculation Formula (NET Winnings)</h1>
+
+    <div class="formula-box">
+        <h4>🧮 NEW WHT Calculation Formula</h4>
+        <div class="formula">WHT = 5% × (Winning Amount - Bet Amount)</div>
+        <div class="formula">WHT = 0.05 × NET Winnings</div>
+        <p><strong>Where:</strong> NET Winnings = Winning Amount - Bet Amount</p>
+    </div>
+
+    <div class="example-box">
+        <h4>📊 Quick Comparison Example</h4>
+        <p><strong>Scenario:</strong> Punter bets ₦5,000 and wins ₦9,000</p>
+        <table>
+            <tr><th>Method</th><th>Calculation</th><th>WHT Amount</th><th>Difference</th></tr>
+            <tr><td><strong>OLD (Gross)</strong></td><td>₦9,000 × 5%</td><td class="currency">₦450</td><td>-</td></tr>
+            <tr><td><strong>NEW (NET)</strong></td><td>(₦9,000 - ₦5,000) × 5%</td><td class="currency">₦200</td><td class="currency">₦250 less (55.6% reduction)</td></tr>
+        </table>
+    </div>
+
+    <h1>2. Two Calculation Methods</h1>
+
+    <h2>Method 1: Per-Transaction Calculation</h2>
+    <div class="info-box">
+        <h4>🔄 Real-Time Processing</h4>
+        <p>Calculate and record WHT immediately when each winning transaction occurs.</p>
+    </div>
+
+    <div class="example-box">
+        <h4>📋 Per-Transaction Examples</h4>
+        <table>
+            <tr><th>Bet Amount</th><th>Winning Amount</th><th>NET Winnings</th><th>WHT (5%)</th><th>Punter Receives</th></tr>
+            <tr><td>₦1,000</td><td>₦3,500</td><td>₦2,500</td><td class="currency">₦125</td><td class="currency">₦3,375</td></tr>
+            <tr><td>₦5,000</td><td>₦9,000</td><td>₦4,000</td><td class="currency">₦200</td><td class="currency">₦8,800</td></tr>
+            <tr><td>₦10,000</td><td>₦25,000</td><td>₦15,000</td><td class="currency">₦750</td><td class="currency">₦24,250</td></tr>
+            <tr><td>₦2,000</td><td>₦1,500</td><td>-₦500 (Loss)</td><td class="currency">₦0</td><td class="currency">₦1,500</td></tr>
+        </table>
+    </div>
+
+    <h2>Method 2: 30-Day Period Calculation</h2>
+    <div class="info-box">
+        <h4>📅 Periodic Aggregation</h4>
+        <p>Calculate WHT based on total NET winnings over a 30-day period (or custom X-day period).</p>
+    </div>
+
+    <div class="example-box">
+        <h4>📊 30-Day Period Example</h4>
+        <table>
+            <tr><th>Date</th><th>Bet Amount</th><th>Winning Amount</th><th>NET Winnings</th><th>Notes</th></tr>
+            <tr><td>Sep 5</td><td>₦2,000</td><td>₦8,000</td><td class="currency">₦6,000</td><td>Included</td></tr>
+            <tr><td>Sep 12</td><td>₦1,500</td><td>₦1,000</td><td>-₦500</td><td>Excluded (Loss)</td></tr>
+            <tr><td>Sep 18</td><td>₦3,000</td><td>₦7,500</td><td class="currency">₦4,500</td><td>Included</td></tr>
+            <tr><td>Sep 25</td><td>₦5,000</td><td>₦12,000</td><td class="currency">₦7,000</td><td>Included</td></tr>
+            <tr><td colspan="3"><strong>Total NET Winnings:</strong></td><td class="currency"><strong>₦17,500</strong></td><td></td></tr>
+            <tr><td colspan="3"><strong>WHT (5%):</strong></td><td class="currency"><strong>₦875</strong></td><td></td></tr>
+        </table>
+    </div>
+
+    <h1>3. Transaction List Requirements</h1>
+
+    <div class="warning-box">
+        <h4>⚠️ CRITICAL REQUIREMENT</h4>
+        <p><strong>The transaction list is what MUST be uploaded to the GTProPortal system.</strong> This is the primary data source for all WHT calculations and tax bill generation.</p>
+    </div>
+
+    <h2>Required Transaction Data Fields</h2>
+    <table>
+        <tr><th>Field Name</th><th>Type</th><th>Required</th><th>Description</th><th>Example</th></tr>
+        <tr><td><strong>transaction_reference</strong></td><td>String</td><td>✅ Yes</td><td>Unique identifier</td><td>TXN123456789</td></tr>
+        <tr><td><strong>bet_amount</strong></td><td>Decimal</td><td>✅ Yes</td><td>Amount originally bet</td><td>5000.00</td></tr>
+        <tr><td><strong>winning_amount</strong></td><td>Decimal</td><td>✅ Yes</td><td>Total amount won</td><td>9000.00</td></tr>
+        <tr><td><strong>transaction_date</strong></td><td>Date</td><td>✅ Yes</td><td>Date of win</td><td>2025-09-18</td></tr>
+        <tr><td><strong>punter_details</strong></td><td>Object</td><td>✅ Yes</td><td>Punter information</td><td>See below</td></tr>
+    </table>
+
+    <h2>Punter Details Requirements</h2>
+    <table>
+        <tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr>
+        <tr><td>fullname</td><td>String</td><td>✅ Yes</td><td>Complete name of punter</td></tr>
+        <tr><td>bvn</td><td>String (11)</td><td>✅ Yes</td><td>Bank Verification Number</td></tr>
+        <tr><td>nin</td><td>String (11)</td><td>✅ Yes</td><td>National Identification Number</td></tr>
+        <tr><td>email</td><td>Email</td><td>✅ Yes</td><td>Valid email address</td></tr>
+        <tr><td>telephone</td><td>String</td><td>✅ Yes</td><td>Phone number</td></tr>
+        <tr><td>gender</td><td>Enum</td><td>✅ Yes</td><td>male or female</td></tr>
+        <tr><td>contact_address</td><td>String</td><td>✅ Yes</td><td>Physical address</td></tr>
+    </table>
+
+    <h1>4. API Integration Guide</h1>
+
+    <h2>Authentication</h2>
+    <div class="code-block">Headers:
+X-API-KEY: your_operator_api_key
+Content-Type: application/json</div>
+
+    <h2>Submit Winning Record (Recommended)</h2>
+    <div class="code-block">POST /api/v1/winning-records
+
+{
+    "fullname": "John Doe Smith",
+    "type_of_game": "Sports Betting",
+    "total_amount_won": 9000.00,
+    "bet_amount": 5000.00,
+    "date_of_transaction": "2025-09-18",
+    "bvn": "12345678901",
+    "nin": "98765432109",
+    "email": "john.doe@email.com",
+    "contact_address": "123 Main Street, Lagos, Nigeria",
+    "telephone": "+2348123456789",
+    "marital_status": "single",
+    "gender": "male",
+    "transaction_reference": "BET123456789"
+}</div>
+
+    <h2>API Response Example</h2>
+    <div class="code-block">{
+    "success": true,
+    "message": "Winning record processed successfully",
+    "data": {
+        "transaction_id": 123,
+        "taxpayer_id": "TAX123456",
+        "tax_amount": 200.00,
+        "taxpayer_name": "John Doe Smith"
+    }
+}</div>
+
+    <div class="example-box">
+        <h4>💡 Notice the Tax Amount</h4>
+        <p>Tax amount is <strong>₦200</strong> (5% of ₦4,000 NET winnings) instead of ₦450 (5% of ₦9,000 gross winnings).</p>
+    </div>
+
+    <h1>5. Best Practices & Troubleshooting</h1>
+
+    <h2>For Operators</h2>
+    <ul>
+        <li><strong>Real-time Integration:</strong> Submit transactions immediately after wins</li>
+        <li><strong>Data Accuracy:</strong> Ensure all punter details are complete and accurate</li>
+        <li><strong>Unique References:</strong> Use unique transaction references to avoid duplicates</li>
+        <li><strong>Error Handling:</strong> Implement proper error handling for API failures</li>
+    </ul>
+
+    <h2>Common Issues & Solutions</h2>
+    <table>
+        <tr><th>Issue</th><th>Cause</th><th>Solution</th></tr>
+        <tr><td>401 Unauthorized</td><td>Invalid API key</td><td>Check X-API-KEY header</td></tr>
+        <tr><td>422 Validation Error</td><td>Missing required fields</td><td>Verify all required fields are included</td></tr>
+        <tr><td>Duplicate transaction</td><td>Non-unique reference</td><td>Use unique transaction_reference</td></tr>
+        <tr><td>Negative tax amount</td><td>System bug (old version)</td><td>Update to latest API version</td></tr>
+    </table>
+
+    <h2>Support Contact</h2>
+    <div class="info-box">
+        <h4>📞 Technical Support</h4>
+        <p><strong>Email:</strong> support@gtproportal.ng<br>
+        <strong>Phone:</strong> +234-800-GTPRO-01<br>
+        <strong>Hours:</strong> Monday - Friday, 8:00 AM - 6:00 PM WAT</p>
+    </div>
+
+    <div class="footer" style="margin-top: 50px; padding-top: 20px; border-top: 2px solid #e5e7eb; text-align: center; color: #6b7280; font-size: 14px;">
+        <p><strong>GTProPortal</strong> | Gaming Tax Portal | Version 2.0<br>
+        © 2025 Lagos State Government. All rights reserved.</p>
+    </div>
+</body>
+</html>

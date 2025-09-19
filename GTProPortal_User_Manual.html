@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTProPortal - Operator User Manual</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; line-height: 1.6; margin: 0; padding: 30px; color: #333; background-color: #f8f9fa; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 40px; border-radius: 10px; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+        .header { text-align: center; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; padding: 30px; border-radius: 10px; margin-bottom: 30px; }
+        .header h1 { margin: 0; font-size: 32px; }
+        .header p { margin: 10px 0 0 0; font-size: 18px; opacity: 0.9; }
+        .step-section { background: #f8fafc; border-left: 5px solid #2563eb; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0; }
+        .step-number { background: #2563eb; color: white; border-radius: 50%; width: 35px; height: 35px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; margin-right: 15px; }
+        .important-box { background: #fef3c7; border: 2px solid #f59e0b; border-radius: 8px; padding: 20px; margin: 20px 0; }
+        .important-box h3 { color: #f59e0b; margin-top: 0; }
+        .tip-box { background: #ecfdf5; border: 2px solid #10b981; border-radius: 8px; padding: 15px; margin: 15px 0; }
+        .tip-box h4 { color: #10b981; margin-top: 0; }
+        .warning-box { background: #fef2f2; border: 2px solid #ef4444; border-radius: 8px; padding: 15px; margin: 15px 0; }
+        .warning-box h4 { color: #ef4444; margin-top: 0; }
+        .button-example { background: #2563eb; color: white; padding: 8px 16px; border-radius: 6px; display: inline-block; margin: 5px; text-decoration: none; font-weight: bold; }
+        .menu-item { background: #e5e7eb; padding: 5px 10px; border-radius: 4px; display: inline-block; margin: 3px; font-weight: bold; }
+        h1 { color: #1f2937; font-size: 28px; border-bottom: 3px solid #2563eb; padding-bottom: 10px; margin-top: 40px; }
+        h2 { color: #374151; font-size: 22px; margin-top: 30px; }
+        h3 { color: #4b5563; font-size: 18px; margin-top: 20px; }
+        .screenshot-placeholder { background: #f3f4f6; border: 2px dashed #9ca3af; padding: 40px; text-align: center; margin: 20px 0; border-radius: 8px; color: #6b7280; font-style: italic; }
+        .formula-simple { background: #dbeafe; border: 2px solid #3b82f6; padding: 15px; border-radius: 8px; text-align: center; font-size: 18px; font-weight: bold; margin: 15px 0; }
+        ol, ul { padding-left: 25px; }
+        li { margin: 8px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #d1d5db; padding: 12px; text-align: left; }
+        th { background: #f9fafb; font-weight: bold; }
+        .currency { color: #059669; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>GTProPortal User Manual</h1>
+            <p>Step-by-Step Guide for Gaming Operators</p>
+            <p><strong>How to Upload Transactions & Pay Your Tax Bills</strong></p>
+        </div>
+
+        <div class="important-box">
+            <h3>🎯 What This Manual Will Teach You</h3>
+            <ul>
+                <li><strong>How to log into the portal</strong></li>
+                <li><strong>How to upload your winning transaction lists</strong></li>
+                <li><strong>How to view and pay your tax bills</strong></li>
+                <li><strong>How to understand your tax calculations</strong></li>
+                <li><strong>How to manage your account</strong></li>
+            </ul>
+        </div>
+
+        <h1>Getting Started</h1>
+
+        <div class="step-section">
+            <h2><span class="step-number">1</span>Accessing the Portal</h2>
+            <ol>
+                <li>Open your web browser (Chrome, Firefox, Safari, or Edge)</li>
+                <li>Go to: <strong>http://localhost:8000</strong> (or the URL provided by your administrator)</li>
+                <li>You will see the GTProPortal login page</li>
+            </ol>
+            
+            <div class="screenshot-placeholder">
+                [Screenshot: Login page with email and password fields]
+            </div>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">2</span>Logging In</h2>
+            <ol>
+                <li>Enter your <strong>email address</strong> (e.g., yourcompany@email.com)</li>
+                <li>Enter your <strong>password</strong></li>
+                <li>Click the <span class="button-example">Login</span> button</li>
+                <li>If successful, you'll be taken to your operator dashboard</li>
+            </ol>
+
+            <div class="tip-box">
+                <h4>💡 Forgot Your Password?</h4>
+                <p>Contact the GTProPortal support team at <strong>support@gtproportal.ng</strong> to reset your password.</p>
+            </div>
+        </div>
+
+        <h1>Understanding Your Dashboard</h1>
+
+        <div class="step-section">
+            <h2><span class="step-number">3</span>Dashboard Overview</h2>
+            <p>After logging in, you'll see your main dashboard with:</p>
+            <ul>
+                <li><strong>Total Winnings:</strong> All winnings processed through your platform</li>
+                <li><strong>Tax Amount:</strong> Total tax owed based on NET winnings</li>
+                <li><strong>Unique Punters:</strong> Number of different winners</li>
+                <li><strong>Compliance Rate:</strong> Your payment compliance percentage</li>
+            </ul>
+
+            <div class="screenshot-placeholder">
+                [Screenshot: Dashboard showing statistics cards and navigation menu]
+            </div>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">4</span>Navigation Menu</h2>
+            <p>On the left side, you'll see the main menu:</p>
+            <ul>
+                <li><span class="menu-item">Dashboard</span> - Overview of your account</li>
+                <li><span class="menu-item">Transactions</span> - View and manage winning records</li>
+                <li><span class="menu-item">Tax Bills</span> - View and pay your bills</li>
+                <li><span class="menu-item">Taxpayers</span> - Manage punter information</li>
+                <li><span class="menu-item">Reports</span> - Generate reports</li>
+                <li><span class="menu-item">Profile</span> - Update your company details</li>
+            </ul>
+        </div>
+
+        <h1>How Tax is Calculated (Simple Explanation)</h1>
+
+        <div class="important-box">
+            <h3>🧮 NEW Tax Calculation Method</h3>
+            <p>The system now calculates tax on <strong>NET winnings</strong> (profit only), not the total payout.</p>
+            
+            <div class="formula-simple">
+                Tax = 5% of (Winning Amount - Bet Amount)
+            </div>
+
+            <p><strong>Example:</strong> If a punter bets ₦5,000 and wins ₦9,000:</p>
+            <ul>
+                <li>NET Winnings = ₦9,000 - ₦5,000 = ₦4,000</li>
+                <li>Tax = 5% of ₦4,000 = <span class="currency">₦200</span></li>
+            </ul>
+            <p>This is much fairer than taxing the full ₦9,000!</p>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">5</span>Two Methods of WHT Calculation</h2>
+            <p>The GTProPortal supports two different methods for calculating your withholding tax:</p>
+            
+            <h3>Method 1: Per-Transaction Calculation</h3>
+            <div class="tip-box">
+                <h4>💡 How it Works</h4>
+                <p>Tax is calculated individually for each winning transaction as soon as you upload it.</p>
+                <ul>
+                    <li>Each transaction: Tax = 5% × (Winning Amount - Bet Amount)</li>
+                    <li>Immediate tax calculation</li>
+                    <li>Good for real-time tracking</li>
+                </ul>
+            </div>
+
+            <h3>Method 2: Period-Based Calculation (30-Day or X-Day Period)</h3>
+            <div class="tip-box">
+                <h4>💡 How it Works</h4>
+                <p>Tax is calculated on the total NET winnings over a specific period (usually 30 days).</p>
+                <ul>
+                    <li>Collect all transactions for the period</li>
+                    <li>Calculate total NET winnings for all transactions</li>
+                    <li>Tax = 5% × Total NET winnings for the period</li>
+                    <li>Good for monthly billing cycles</li>
+                </ul>
+            </div>
+
+            <div class="important-box">
+                <h3>📊 Example Comparison</h3>
+                <p><strong>Scenario:</strong> 3 transactions in September:</p>
+                <table>
+                    <tr><th>Transaction</th><th>Bet Amount</th><th>Win Amount</th><th>NET Winnings</th></tr>
+                    <tr><td>1</td><td>₦1,000</td><td>₦3,000</td><td>₦2,000</td></tr>
+                    <tr><td>2</td><td>₦2,000</td><td>₦5,000</td><td>₦3,000</td></tr>
+                    <tr><td>3</td><td>₦1,500</td><td>₦4,000</td><td>₦2,500</td></tr>
+                </table>
+                
+                <p><strong>Method 1 (Per-Transaction):</strong></p>
+                <ul>
+                    <li>Transaction 1: ₦2,000 × 5% = ₦100</li>
+                    <li>Transaction 2: ₦3,000 × 5% = ₦150</li>
+                    <li>Transaction 3: ₦2,500 × 5% = ₦125</li>
+                    <li><strong>Total Tax: ₦375</strong></li>
+                </ul>
+                
+                <p><strong>Method 2 (30-Day Period):</strong></p>
+                <ul>
+                    <li>Total NET Winnings: ₦2,000 + ₦3,000 + ₦2,500 = ₦7,500</li>
+                    <li>Tax: ₦7,500 × 5% = <strong>₦375</strong></li>
+                </ul>
+                
+                <p><em>Both methods give the same result, but the timing of calculation differs.</em></p>
+            </div>
+        </div>
+
+        <h1>Uploading Your Transaction Lists</h1>
+
+        <div class="warning-box">
+            <h4>⚠️ IMPORTANT</h4>
+            <p><strong>You MUST upload your transaction lists regularly.</strong> This is how the system calculates your tax bills.</p>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">6</span>Preparing Your Transaction Data</h2>
+            <p>Before uploading, make sure you have the following information for each winning transaction:</p>
+            <table>
+                <tr><th>Information Needed</th><th>Example</th></tr>
+                <tr><td>Transaction Reference</td><td>BET123456789</td></tr>
+                <tr><td>Punter's Full Name</td><td>John Doe Smith</td></tr>
+                <tr><td>Amount Bet</td><td>₦5,000</td></tr>
+                <tr><td>Amount Won</td><td>₦9,000</td></tr>
+                <tr><td>Date of Win</td><td>2025-09-18</td></tr>
+                <tr><td>Punter's BVN</td><td>12345678901</td></tr>
+                <tr><td>Punter's NIN</td><td>98765432109</td></tr>
+                <tr><td>Punter's Email</td><td>john@email.com</td></tr>
+                <tr><td>Punter's Phone</td><td>08012345678</td></tr>
+                <tr><td>Punter's Address</td><td>Lagos, Nigeria</td></tr>
+            </table>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">7</span>Uploading Transactions</h2>
+            <ol>
+                <li>Click on <span class="menu-item">Transactions</span> in the left menu</li>
+                <li>Click the <span class="button-example">Add New Transaction</span> button</li>
+                <li>Fill in all the required information for the winning transaction</li>
+                <li>Double-check that the bet amount and winning amount are correct</li>
+                <li>Click <span class="button-example">Save Transaction</span></li>
+                <li>The system will automatically calculate the tax amount</li>
+            </ol>
+
+            <div class="tip-box">
+                <h4>💡 Pro Tip</h4>
+                <p>You can upload multiple transactions at once using the bulk upload feature. Contact support for the CSV template.</p>
+            </div>
+
+            <div class="screenshot-placeholder">
+                [Screenshot: Transaction upload form with all fields filled]
+            </div>
+        </div>
+
+        <h1>Creating and Managing Your Tax Bills</h1>
+
+        <div class="step-section">
+            <h2><span class="step-number">8</span>Creating Tax Bills from Your Transactions</h2>
+            <p>After uploading your transactions, you need to create tax bills for specific periods:</p>
+            <ol>
+                <li>Click on <span class="menu-item">Transactions</span> in the left menu</li>
+                <li>Click the <span class="button-example">Query Transactions</span> button</li>
+                <li>Select the date range for your tax bill (e.g., "September 1-30, 2025")</li>
+                <li>Choose your calculation method:</li>
+                <ul>
+                    <li><strong>30-Day Period:</strong> Calculate tax on total NET winnings for the period</li>
+                    <li><strong>Per-Transaction:</strong> Sum up individual transaction taxes</li>
+                </ul>
+                <li>Click <span class="button-example">Generate Tax Bill</span></li>
+                <li>The system will create a unique <strong>Tax Bill Reference Number</strong></li>
+                <li>Note down this reference number for your records</li>
+            </ol>
+
+            <div class="important-box">
+                <h3>🎯 Complete Workflow</h3>
+                <p><strong>Operator → Login → Upload Transactions → Query Transaction Records for Period → Create Tax Bill Reference → Pay Bill → Select Payment Gateway</strong></p>
+            </div>
+
+            <div class="screenshot-placeholder">
+                [Screenshot: Transaction query page with date range selector and calculation method options]
+            </div>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">9</span>Viewing Your Tax Bills</h2>
+            <ol>
+                <li>Click on <span class="menu-item">Tax Bills</span> in the left menu</li>
+                <li>You'll see a list of all your tax bills with:</li>
+                <ul>
+                    <li>Bill reference number</li>
+                    <li>Period covered (e.g., September 2025)</li>
+                    <li>Total amount due</li>
+                    <li>Due date</li>
+                    <li>Payment status</li>
+                </ul>
+                <li>Click on any bill to see the details</li>
+            </ol>
+
+            <div class="screenshot-placeholder">
+                [Screenshot: Tax bills list showing unpaid and paid bills]
+            </div>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">10</span>Understanding Your Tax Bill</h2>
+            <p>When you open a tax bill, you'll see:</p>
+            <ul>
+                <li><strong>Bill Summary:</strong> Total amount, due date, period</li>
+                <li><strong>Transaction Details:</strong> All winning transactions included</li>
+                <li><strong>Tax Calculation:</strong> How the tax was calculated</li>
+                <li><strong>Payment Options:</strong> How to pay the bill</li>
+            </ul>
+
+            <div class="tip-box">
+                <h4>💡 Understanding the Calculation</h4>
+                <p>Each transaction shows the bet amount, winning amount, and tax calculated on the NET winnings (profit).</p>
+            </div>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">11</span>Paying Your Tax Bills</h2>
+            <ol>
+                <li>From your tax bills list, find the bill you want to pay</li>
+                <li>Click on the <strong>Bill Reference Number</strong> to open the bill details</li>
+                <li>Review the bill details and calculation method used</li>
+                <li>Click the <span class="button-example">Pay Now</span> button for that specific bill reference</li>
+                <li>Choose your preferred payment gateway:</li>
+                <ul>
+                    <li><strong>TechPay:</strong> Fast online payment gateway</li>
+                    <li><strong>ETranzact:</strong> Alternative secure payment option</li>
+                </ul>
+                <li>Click on your selected payment gateway</li>
+                <li>You'll be redirected to the payment gateway's secure page</li>
+                <li>Complete the payment using your bank details or card</li>
+                <li>Return to the portal to confirm payment status</li>
+                <li>Your bill status will update to "Paid" once payment is confirmed</li>
+            </ol>
+
+            <div class="tip-box">
+                <h4>💡 Payment Tips</h4>
+                <ul>
+                    <li>Always pay the bill with the correct reference number</li>
+                    <li>Keep your payment confirmation receipt</li>
+                    <li>Payment processing may take 24-48 hours to reflect</li>
+                </ul>
+            </div>
+
+            <div class="screenshot-placeholder">
+                [Screenshot: Payment gateway selection page]
+            </div>
+        </div>
+
+        <h1>Managing Your Account</h1>
+
+        <div class="step-section">
+            <h2><span class="step-number">12</span>Updating Your Profile</h2>
+            <ol>
+                <li>Click on <span class="menu-item">Profile</span> in the left menu</li>
+                <li>Review your company information</li>
+                <li>Click <span class="button-example">Edit Profile</span> to make changes</li>
+                <li>Update any necessary information</li>
+                <li>Click <span class="button-example">Save Changes</span></li>
+            </ol>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">13</span>Generating Reports</h2>
+            <ol>
+                <li>Click on <span class="menu-item">Reports</span> in the left menu</li>
+                <li>Choose the type of report you need:</li>
+                <ul>
+                    <li>Transaction summary</li>
+                    <li>Tax compliance report</li>
+                    <li>Monthly overview</li>
+                </ul>
+                <li>Select the date range</li>
+                <li>Click <span class="button-example">Generate Report</span></li>
+                <li>Download or print the report</li>
+            </ol>
+        </div>
+
+        <h1>Common Questions & Troubleshooting</h1>
+
+        <div class="step-section">
+            <h2><span class="step-number">14</span>Frequently Asked Questions</h2>
+            
+            <h3>Q: How often should I upload transactions?</h3>
+            <p><strong>A:</strong> Upload winning transactions as soon as they occur. This ensures accurate tax calculations and timely bill generation.</p>
+
+            <h3>Q: What if I made a mistake in a transaction?</h3>
+            <p><strong>A:</strong> Contact support immediately. They can help correct transaction details before tax bills are generated.</p>
+
+            <h3>Q: When are tax bills generated?</h3>
+            <p><strong>A:</strong> Tax bills are generated when you query your transactions for a specific period and create a bill reference. You control when to generate bills.</p>
+
+            <h3>Q: What's the difference between the two calculation methods?</h3>
+            <p><strong>A:</strong> Per-transaction calculates tax immediately for each win. Period-based calculates tax on total NET winnings over 30 days (or your chosen period). Both give the same total tax amount.</p>
+
+            <h3>Q: Can I change the calculation method after creating a bill?</h3>
+            <p><strong>A:</strong> No, once a tax bill is created with a reference number, the calculation method is fixed. Choose carefully when generating the bill.</p>
+
+            <h3>Q: What happens if I don't pay on time?</h3>
+            <p><strong>A:</strong> Late payments may incur penalties. Always pay before the due date shown on your bill.</p>
+        </div>
+
+        <div class="step-section">
+            <h2><span class="step-number">15</span>Common Issues & Solutions</h2>
+            
+            <table>
+                <tr><th>Problem</th><th>Solution</th></tr>
+                <tr><td>Can't log in</td><td>Check your email and password. Contact support if needed.</td></tr>
+                <tr><td>Transaction upload fails</td><td>Ensure all required fields are filled correctly.</td></tr>
+                <tr><td>Payment not reflecting</td><td>Wait 24 hours, then contact support with payment reference.</td></tr>
+                <tr><td>Bill amount seems wrong</td><td>Check transaction details and calculation method used. Remember tax is on NET winnings only.</td></tr>
+                <tr><td>Can't create tax bill</td><td>Ensure you have uploaded transactions for the selected period first.</td></tr>
+                <tr><td>Payment gateway not working</td><td>Try the alternative payment gateway or contact support.</td></tr>
+            </table>
+        </div>
+
+        <h1>Getting Help</h1>
+
+        <div class="important-box">
+            <h3>📞 Support Information</h3>
+            <p><strong>Email:</strong> support@gtproportal.ng</p>
+            <p><strong>Phone:</strong> +234-800-GTPRO-01</p>
+            <p><strong>Office Hours:</strong> Monday - Friday, 8:00 AM - 6:00 PM</p>
+            <p><strong>Emergency:</strong> For urgent payment issues, call during business hours</p>
+        </div>
+
+        <div class="tip-box">
+            <h4>💡 Before Contacting Support</h4>
+            <p>Have ready: Your operator ID, transaction references, and a clear description of the issue.</p>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px; padding: 20px; background: #f3f4f6; border-radius: 8px;">
+            <h3>🎉 You're All Set!</h3>
+            <p>You now know how to use the GTProPortal to manage your gaming tax obligations.</p>
+            <p><strong>Remember:</strong> Upload transactions regularly and pay bills on time to stay compliant.</p>
+        </div>
+    </div>
+</body>
+</html>
