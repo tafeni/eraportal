@@ -369,8 +369,10 @@ class TransactionController extends Controller
                 }
                 
                 try {
-                    // Calculate tax amount (5% of winning amount)
-                    $taxAmount = $data['winning_amount'] * 0.05;
+                    // Calculate tax amount (5% of NET winnings: winning_amount - bet_amount)
+                    $taxRate = 0.05;
+                    $netWinnings = $data['winning_amount'] - $data['bet_amount'];
+                    $taxAmount = max(0, $netWinnings * $taxRate); // Ensure tax amount is not negative
                     
                     // Check if transaction already exists
                     $existingTransaction = Transaction::where('transaction_reference', $data['transaction_reference'])

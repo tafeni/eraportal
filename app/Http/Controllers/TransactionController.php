@@ -130,8 +130,10 @@ class TransactionController extends Controller
             ]
         );
 
-        // Calculate tax (5% of winnings)
-        $taxAmount = $validated['winning_amount'] > 0 ? $validated['winning_amount'] * 0.05 : 0;
+        // Calculate tax (5% of NET winnings: winning_amount - stake_amount)
+        $taxRate = 0.05;
+        $netWinnings = $validated['winning_amount'] - $validated['stake_amount'];
+        $taxAmount = max(0, $netWinnings * $taxRate); // Ensure tax amount is not negative
 
         // Create transaction
         $transaction = Transaction::create([
