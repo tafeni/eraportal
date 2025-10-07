@@ -28,7 +28,7 @@ export default function PaymentGateway({ taxBill, operator }) {
             name: 'UPPERLINK',
             subtitle: '',
             logo: '🔗',
-            url: 'https://staging-govpay.radius.africa/payments/lagos/',
+            url: import.meta.env.VITE_UPPERLINK_TEST_URL,
             bgColor: 'bg-white',
             textColor: 'text-gray-900',
             subtitleColor: 'text-blue-600'
@@ -38,7 +38,7 @@ export default function PaymentGateway({ taxBill, operator }) {
             name: 'TechPay',
             subtitle: '',
             logo: '💳',
-            url: 'https://test.techpay.ng/#/etax/make_payment/Webguid/',
+            url: import.meta.env.VITE_TECHPAY_TEST_URL,
             bgColor: 'bg-white',
             textColor: 'text-gray-900',
             subtitleColor: 'text-green-600'
@@ -48,7 +48,7 @@ export default function PaymentGateway({ taxBill, operator }) {
             name: 'ETranzact',
             subtitle: '',
             logo: '🏦',
-            url: 'https://app.credodemo.com/etranzact-lirs?ref=',
+            url: import.meta.env.VITE_ETRANZACT_TEST_URL,
             bgColor: 'bg-white',
             textColor: 'text-gray-900',
             subtitleColor: 'text-gray-500'

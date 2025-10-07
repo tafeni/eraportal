@@ -16,10 +16,10 @@ class WithholdingTaxService
 
     public function __construct()
     {
-        $this->apiUrl = 'http://xxsg.ebs-rcm.com/Interface/withholdingtax';
+        $this->apiUrl = config('services.withholding.url');
         $this->clientId = config('services.webguid.client_id');
         $this->apiKey = config('services.webguid.key'); // Fixed: use 'key' instead of 'api_key'
-        $this->state = 'LASG';
+        $this->state = config('services.withholding.state');
     }
 
     /**

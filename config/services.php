@@ -45,4 +45,11 @@ return [
         'client_id' => env('ABC_CLIENT_ID'),
     ],
 
+    'withholding' => [
+        'url' => env('WITHHOLDING_API_URL', 'http://xxsg.ebs-rcm.com/Interface/withholdingtax'),
+        'state' => env('WEBGUID_STATE', 'LASG'),
+        'key' => env('ABC_KEY'),
+        'client_id' => env('ABC_CLIENT_ID'),
+    ],
+
 ];
