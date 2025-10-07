@@ -49,8 +49,8 @@ Date: ${formatDate(new Date())}
     const handleViewBill = () => {
         // Close the modal first
         onClose();
-        // Redirect to tax bills index page
-        router.visit('http://localhost:8000/operator/tax-bills');
+        // Redirect to tax bills index page using Inertia route helper
+        router.visit(route('operator.tax-bills.index'));
     };
     
     return (
