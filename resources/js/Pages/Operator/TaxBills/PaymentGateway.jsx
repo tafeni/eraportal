@@ -24,11 +24,21 @@ export default function PaymentGateway({ taxBill, operator }) {
 
     const paymentGateways = [
         {
+            id: 'upperlink',
+            name: 'UPPERLINK',
+            subtitle: '',
+            logo: '🔗',
+            url: 'https://staging-govpay.radius.africa/payments/lagos/',
+            bgColor: 'bg-white',
+            textColor: 'text-gray-900',
+            subtitleColor: 'text-blue-600'
+        },
+        {
             id: 'techpay',
             name: 'TechPay',
             subtitle: '',
             logo: '💳',
-            url: 'https://lagos.techpay.ng/#/etax/make_payment/Webguid/',
+            url: 'https://test.techpay.ng/#/etax/make_payment/Webguid/',
             bgColor: 'bg-white',
             textColor: 'text-gray-900',
             subtitleColor: 'text-green-600'
@@ -38,21 +48,12 @@ export default function PaymentGateway({ taxBill, operator }) {
             name: 'ETranzact',
             subtitle: '',
             logo: '🏦',
-            url: 'https://lirs.credocentral.com/?ref=',
+            url: 'https://app.credodemo.com/etranzact-lirs?ref=',
             bgColor: 'bg-white',
             textColor: 'text-gray-900',
             subtitleColor: 'text-gray-500'
-        },
-        {
-            id: 'upperlink',
-            name: 'UPPERLINK',
-            subtitle: '',
-            logo: '🔗',
-            url: 'https://govpay.radius.africa/payments/lagos/',
-            bgColor: 'bg-white',
-            textColor: 'text-gray-900',
-            subtitleColor: 'text-blue-600'
         }
+
     ];
 
     const handleGatewayClick = async (gateway) => {
