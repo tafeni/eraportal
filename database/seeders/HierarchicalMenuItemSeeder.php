@@ -200,12 +200,22 @@ class HierarchicalMenuItemSeeder extends Seeder
                 'required_permissions' => ['manage_operator_tax_bills']
             ],
             [
+                'name' => 'operator_external_payments',
+                'display_name' => 'External Payments',
+                'icon' => '💰',
+                'url' => '/operator/external-payments',
+                'category' => 'operator',
+                'sort_order' => 5,
+                'active' => true,
+                'required_permissions' => ['manage_operator_external_payments']
+            ],
+            [
                 'name' => 'operator_profile',
                 'display_name' => 'Profile',
                 'icon' => '👤',
                 'url' => '/operator/profile',
                 'category' => 'operator',
-                'sort_order' => 5,
+                'sort_order' => 6,
                 'active' => true,
                 'required_permissions' => ['manage_operator_profile']
             ],
@@ -215,7 +225,7 @@ class HierarchicalMenuItemSeeder extends Seeder
                 'icon' => '📈',
                 'url' => '/operator/reports',
                 'category' => 'operator',
-                'sort_order' => 6,
+                'sort_order' => 7,
                 'active' => true,
                 'required_permissions' => ['view_operator_reports']
             ],
@@ -225,7 +235,7 @@ class HierarchicalMenuItemSeeder extends Seeder
                 'icon' => '💬',
                 'url' => '/operator/support',
                 'category' => 'operator',
-                'sort_order' => 7,
+                'sort_order' => 8,
                 'active' => true,
                 'required_permissions' => ['view_operator_support']
             ]
@@ -237,7 +247,7 @@ class HierarchicalMenuItemSeeder extends Seeder
 
         $this->command->info('Hierarchical menu items created successfully.');
         $this->command->info('Admin menu items: 14');
-        $this->command->info('Operator menu items: 7');
-        $this->command->info('Total menu items: 21');
+        $this->command->info('Operator menu items: 8');
+        $this->command->info('Total menu items: 22');
     }
 }

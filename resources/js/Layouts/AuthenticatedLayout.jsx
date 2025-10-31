@@ -84,6 +84,7 @@ function AuthenticatedLayoutContent({ children }) {
         { name: 'Transactions', href: '/operator/transactions', icon: '💳' },
         { name: 'Taxpayers', href: '/operator/taxpayers', icon: '👥' },
         { name: 'Tax Bills', href: '/operator/tax-bills', icon: '📄' },
+        { name: 'External Payments', href: '/operator/external-payments', icon: '💰' },
         { name: 'Profile', href: '/operator/profile', icon: '👤' },
         { name: 'Reports', href: '/operator/reports', icon: '📈' },
         { name: 'Support', href: '/operator/support', icon: '💬' }

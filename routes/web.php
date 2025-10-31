@@ -24,6 +24,7 @@ use App\Http\Controllers\Operator\TaxBillController as OperatorTaxBillController
 use App\Http\Controllers\Operator\TaxpayerController as OperatorTaxpayerController;
 use App\Http\Controllers\Operator\ProfileController as OperatorProfileController;
 use App\Http\Controllers\Operator\ReportController as OperatorReportController;
+use App\Http\Controllers\Operator\ExternalPaymentController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
@@ -351,4 +352,12 @@ Route::middleware(['auth', 'operator'])->group(function () {
     Route::get('/operator/support/tickets/{ticket}', [SupportController::class, 'show'])->name('operator.support.tickets.show');
     Route::post('/operator/support/tickets/{ticket}/response', [SupportController::class, 'addResponse'])->name('operator.support.tickets.add-response');
     Route::get('/operator/support/attachments/{attachment}/download', [SupportController::class, 'downloadAttachment'])->name('operator.support.attachments.download');
+
+    // External Payments
+    Route::get('/operator/external-payments', [ExternalPaymentController::class, 'index'])->name('operator.external-payments.index');
+    Route::get('/operator/external-payments/create', [ExternalPaymentController::class, 'create'])->name('operator.external-payments.create');
+    Route::post('/operator/external-payments', [ExternalPaymentController::class, 'store'])->name('operator.external-payments.store');
+    Route::get('/operator/external-payments/{id}', [ExternalPaymentController::class, 'show'])->name('operator.external-payments.show');
+    Route::post('/operator/external-payments/{id}/update-status', [ExternalPaymentController::class, 'updateStatus'])->name('operator.external-payments.update-status');
+    Route::delete('/operator/external-payments/{id}', [ExternalPaymentController::class, 'destroy'])->name('operator.external-payments.destroy');
 });
