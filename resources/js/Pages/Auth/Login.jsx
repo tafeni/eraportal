@@ -102,6 +102,15 @@ export default function Login() {
                 {processing ? 'Signing in...' : 'Sign in'}
               </button>
             </div>
+
+            <div className="text-center mt-4">
+              <p className="text-sm text-gray-600">
+                Don't have an account?{' '}
+                <Link href={route('register')} className="font-medium text-primary-600 hover:text-primary-500">
+                  Register as Operator
+                </Link>
+              </p>
+            </div>
           </form>
         </div>
       </div>

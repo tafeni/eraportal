@@ -57,6 +57,15 @@ Route::post('/login', [App\Http\Controllers\Auth\CustomLoginController::class, '
 
 Route::post('/logout', [App\Http\Controllers\Auth\CustomLoginController::class, 'logout'])->name('logout');
 
+// Registration Routes
+Route::get('/register', [App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])
+    ->middleware('guest')
+    ->name('register');
+
+Route::post('/register', [App\Http\Controllers\Auth\RegisterController::class, 'register'])
+    ->middleware('guest')
+    ->name('register.post');
+
 // Password Reset Routes
 Route::get('/forgot-password', [App\Http\Controllers\Auth\PasswordResetController::class, 'showLinkRequestForm'])
     ->middleware('guest')
