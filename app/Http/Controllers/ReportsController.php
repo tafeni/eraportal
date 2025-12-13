@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Models\Operator;
+use App\Models\Transaction;
+use App\Models\TaxBill;
+use Illuminate\Support\Facades\DB;
 
 class ReportsController extends Controller
 {
@@ -14,95 +18,109 @@ class ReportsController extends Controller
      */
     public function index()
     {
-        // Sample data for reports
+        // Get real revenue data from database (monthly aggregation for current year)
+        $currentYear = now()->year;
+        $monthlyRevenue = Transaction::selectRaw('EXTRACT(MONTH FROM created_at) as month, SUM(winning_amount) as revenue')
+            ->whereRaw('EXTRACT(YEAR FROM created_at) = ?', [$currentYear])
+            ->groupBy('month')
+            ->orderBy('month')
+            ->pluck('revenue', 'month')
+            ->toArray();
+        
+        // Fill in missing months with 0
+        $revenueByMonth = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $revenueByMonth[] = $monthlyRevenue[$i] ?? 0;
+        }
+        
         $revenueData = [
             'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
             'datasets' => [
                 [
                     'label' => 'Revenue',
-                    'data' => [12500000, 15700000, 14300000, 17800000, 18900000, 21500000, 19700000, 22300000, 20100000, 23500000, 25800000, 27200000],
+                    'data' => $revenueByMonth,
                 ],
             ],
         ];
 
+        // Get real compliance data from database (monthly aggregation for current year)
+        $monthlyCompliance = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $totalBills = TaxBill::whereRaw('EXTRACT(YEAR FROM created_at) = ?', [$currentYear])
+                ->whereRaw('EXTRACT(MONTH FROM created_at) = ?', [$i])
+                ->count();
+            
+            $paidBills = TaxBill::whereRaw('EXTRACT(YEAR FROM created_at) = ?', [$currentYear])
+                ->whereRaw('EXTRACT(MONTH FROM created_at) = ?', [$i])
+                ->where('status', 'paid')
+                ->count();
+            
+            $monthlyCompliance[] = $totalBills > 0 ? round(($paidBills / $totalBills) * 100) : 0;
+        }
+        
         $complianceData = [
             'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
             'datasets' => [
                 [
                     'label' => 'Compliance Rate',
-                    'data' => [68, 72, 75, 78, 82, 85, 87, 88, 90, 92, 93, 95],
+                    'data' => $monthlyCompliance,
                 ],
             ],
         ];
 
-        $operatorPerformance = [
-            [
-                'name' => 'Acme Corporation',
-                'revenue' => 25800000,
-                'compliance' => 98,
-                'taxpayers' => 1250,
-                'trend' => 'up',
-            ],
-            [
-                'name' => 'Global Industries',
-                'revenue' => 19500000,
-                'compliance' => 95,
-                'taxpayers' => 980,
-                'trend' => 'up',
-            ],
-            [
-                'name' => 'Tech Solutions Ltd',
-                'revenue' => 17200000,
-                'compliance' => 92,
-                'taxpayers' => 850,
-                'trend' => 'stable',
-            ],
-            [
-                'name' => 'Omega Services',
-                'revenue' => 15800000,
-                'compliance' => 89,
-                'taxpayers' => 720,
-                'trend' => 'up',
-            ],
-            [
-                'name' => 'Delta Enterprises',
-                'revenue' => 12500000,
-                'compliance' => 85,
-                'taxpayers' => 650,
-                'trend' => 'down',
-            ],
-        ];
+        // Get real operator performance data from database
+        $operatorPerformance = Operator::select(
+            'operators.id',
+            'operators.CoyRemitterName as name',
+            DB::raw('COALESCE(SUM(transactions.winning_amount), 0) as revenue'),
+            DB::raw('COUNT(DISTINCT transactions.taxpayer_id) as taxpayers')
+        )
+            ->leftJoin('transactions', 'operators.id', '=', 'transactions.operator_id')
+            ->where('operators.status', 'active')
+            ->groupBy('operators.id', 'operators.CoyRemitterName')
+            ->orderByDesc('revenue')
+            ->limit(5)
+            ->get()
+            ->map(function ($operator) {
+                // Calculate compliance rate based on paid vs total bills
+                $totalBills = TaxBill::where('operator_id', $operator->id)->count();
+                $paidBills = TaxBill::where('operator_id', $operator->id)
+                    ->where('status', 'paid')
+                    ->count();
+                
+                $complianceRate = $totalBills > 0 ? round(($paidBills / $totalBills) * 100) : 0;
+                
+                // Determine trend based on recent revenue comparison
+                $currentMonthRevenue = Transaction::where('operator_id', $operator->id)
+                    ->whereRaw('EXTRACT(MONTH FROM created_at) = ?', [now()->month])
+                    ->whereRaw('EXTRACT(YEAR FROM created_at) = ?', [now()->year])
+                    ->sum('winning_amount');
+                
+                $lastMonthRevenue = Transaction::where('operator_id', $operator->id)
+                    ->whereRaw('EXTRACT(MONTH FROM created_at) = ?', [now()->subMonth()->month])
+                    ->whereRaw('EXTRACT(YEAR FROM created_at) = ?', [now()->subMonth()->year])
+                    ->sum('winning_amount');
+                
+                $trend = 'stable';
+                if ($currentMonthRevenue > $lastMonthRevenue * 1.05) {
+                    $trend = 'up';
+                } elseif ($currentMonthRevenue < $lastMonthRevenue * 0.95) {
+                    $trend = 'down';
+                }
+                
+                return [
+                    'name' => $operator->name,
+                    'revenue' => (float) $operator->revenue,
+                    'compliance' => $complianceRate,
+                    'taxpayers' => (int) $operator->taxpayers,
+                    'trend' => $trend,
+                ];
+            })
+            ->toArray();
 
-        $recentReports = [
-            [
-                'id' => 1,
-                'title' => 'Annual Revenue Report 2024',
-                'type' => 'Financial',
-                'generated_at' => '2024-12-15',
-                'status' => 'Completed',
-            ],
-            [
-                'id' => 2,
-                'title' => 'Q3 Compliance Analysis',
-                'type' => 'Compliance',
-                'generated_at' => '2024-10-05',
-                'status' => 'Completed',
-            ],
-            [
-                'id' => 3,
-                'title' => 'Operator Performance Review',
-                'type' => 'Performance',
-                'generated_at' => '2024-11-20',
-                'status' => 'Completed',
-            ],
-            [
-                'id' => 4,
-                'title' => 'Tax Collection Forecast 2025',
-                'type' => 'Forecast',
-                'generated_at' => '2024-12-01',
-                'status' => 'Completed',
-            ],
-        ];
+        // No report generation system implemented yet - return empty array
+        // This will show "No recent reports" message in the UI
+        $recentReports = [];
 
         return Inertia::render('Reports/Index', [
             'revenueData' => $revenueData,

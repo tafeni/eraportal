@@ -19,7 +19,7 @@ import {
 
 // Format currency with Naira sign
 const formatCurrency = (amount) => {
-  return amount ? `â‚¦${amount.toLocaleString('en-NG')}` : 'â‚¦0';
+  return amount ? `₦${amount.toLocaleString('en-NG')}` : '₦0';
 };
 
 // Report Card Component
