@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::table('taxpayers', function (Blueprint $table) {
             // First, drop the unique constraint on tax_id
-            $table->dropUnique(['tax_id']);
-            
+            // $table->dropUnique(['tax_id']);
+
             // Then modify the tax_id column to be nullable
             $table->string('tax_id')->nullable()->change();
         });
